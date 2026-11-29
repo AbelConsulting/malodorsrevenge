@@ -207,7 +207,7 @@ class UI {
     drawStoryScreen(ctx) {
         this.drawMenu(ctx);
 
-        const scale = Math.max(0.7, Math.min(1, this.width / 800, this.height / 560));
+        const scale = Math.min(1, this.width / 800, this.height / 560);
         const cx = this.width / 2;
         const panelWidth = Math.min(this.width - 32 * scale, 840 * scale);
         const panelHeight = Math.min(this.height - 32 * scale, 460 * scale);
