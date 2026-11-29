@@ -10,22 +10,10 @@
       <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
     </linearGradient>
   </defs>
-
-  <!-- Trophy handles -->
-  <path d="M18 16 C6 16 6 34 18 34" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
-  <path d="M46 16 C58 16 58 34 46 34" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
-
-  <!-- Trophy cup bowl -->
-  <path d="M16 12 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z" fill="url(#gold)" stroke="#7a5200" stroke-width="2"/>
-
-  <!-- Stem -->
-  <path d="M27 40 H37 L34 48 H30 Z" fill="url(#gold)" stroke="#7a5200" stroke-width="1.5"/>
-
-  <!-- Base -->
-  <rect x="20" y="48" width="24" height="6" rx="2" fill="url(#gold)" stroke="#7a5200" stroke-width="2"/>
-  <rect x="16" y="54" width="32" height="4" rx="1.5" fill="#f6c23e" stroke="#7a5200" stroke-width="2"/>
-
-  <!-- Shine highlight on cup -->
-  <path d="M20 14 h12 v6 h-12 z" fill="url(#shine)" opacity="0.4"/>
-  <circle cx="22" cy="19" r="2.4" fill="#fff7c8" opacity="0.7"/>
+  <rect x="10" y="10" width="44" height="44" rx="8" fill="url(#gold)" stroke="#5a3c00" stroke-width="2"/>
+  <path d="M18 46 L24 20 L32 16 L40 20 L46 46 Z" fill="#f6c23e" stroke="#7a5200" stroke-width="2"/>
+  <circle cx="32" cy="30" r="6" fill="#3a2400"/>
+  <rect x="28" y="38" width="8" height="6" rx="2" fill="#3a2400"/>
+  <path d="M14 14 h36 v8 h-36 z" fill="url(#shine)" opacity="0.35"/>
+  <circle cx="18" cy="18" r="3" fill="#fff7c8" opacity="0.6"/>
 </svg>
