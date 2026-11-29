@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Skunked 2: Malodor\'s Revenge</string>
+    <string name="title_activity_main">Skunked 2: Malodor\'s Revenge</string>
+    <string name="package_name">com.mephitideusinteractive.malodorsrevenge</string>
+    <string name="custom_url_scheme">com.mephitideusinteractive.malodorsrevenge</string>
+</resources>

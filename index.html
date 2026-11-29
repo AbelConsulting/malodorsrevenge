@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Skunked 2: Malodor's Revenge">
+  <title>Skunked 2: Malodor's Revenge</title>
+  <link rel="icon" href="assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Space Grotesk", sans-serif;
+      background: #101820;
+      color: #fff;
+      --lime: #b7f34a;
+      --panel: rgba(11, 18, 22, .94);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: #101820; overscroll-behavior: none; user-select: none; }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; touch-action: manipulation; }
+    #main-wrapper, #content-wrapper, #game-container {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+    }
+    #game-container { display: grid; place-items: center; background: #101820; }
+    #game-canvas {
+      display: block; width: 100%; height: 100%; object-fit: contain;
+      touch-action: none; image-rendering: pixelated;
+    }
+    .overlay {
+      position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+      padding: 24px; background: var(--panel); text-align: center;
+    }
+    .panel {
+      width: min(440px, 100%); max-height: 90%; overflow: auto; padding: 28px;
+      border: 2px solid rgba(183, 243, 74, .7); border-radius: 20px;
+      background: linear-gradient(160deg, #1d3033, #11191f 72%);
+      box-shadow: 0 16px 70px #0009;
+    }
+    .brand {
+      margin: 0; color: var(--lime); font: 400 clamp(36px, 9vw, 64px)/.95 Bangers, sans-serif;
+      letter-spacing: .04em; text-shadow: 0 4px 0 #31512a, 0 8px 26px #000;
+    }
+    .subtitle { margin: 12px 0 26px; font-size: 15px; letter-spacing: .18em; text-transform: uppercase; }
+    .menu-btn {
+      display: block; width: 100%; margin: 10px 0; padding: 14px 18px;
+      border: 1px solid #ffffff30; border-radius: 12px; background: #25383b;
+      font-weight: 700;
+    }
+    .menu-btn--primary { color: #15200e; background: var(--lime); }
+    .menu-btn:hover, .menu-btn:focus-visible { outline: 2px solid var(--lime); }
+    .hidden { display: none !important; }
+    #loading-screen {
+      position: absolute; inset: 0; z-index: 20; display: grid; place-content: center;
+      gap: 12px; background: #101820; text-align: center;
+    }
+    #loading-progress { width: min(70vw, 320px); height: 8px; accent-color: var(--lime); }
+    #loading-text, #loading-tip { margin: 0; }
+    #loading-screen.fade-out { opacity: 0; transition: opacity .5s ease; }
+    #pause-btn {
+      position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right)); padding: 9px 13px;
+      border: 1px solid #ffffff55; border-radius: 10px; background: #111a;
+    }
+    #pause-overlay { z-index: 10; display: none; }
+    #game-over-action-bar {
+      position: absolute; z-index: 4; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+      display: none; gap: 10px; transform: translateX(-50%);
+    }
+    #game-over-action-bar button, .touch-btn {
+      min-width: 48px; min-height: 48px; border: 1px solid #ffffff50;
+      border-radius: 14px; background: #142326eF;
+    }
+    #score-container { position: absolute; inset: 0; pointer-events: none; }
+    #touch-controls { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+    #d-pad, #move-stick, .touch-btn { pointer-events: auto; }
+    #d-pad {
+      position: absolute; left: max(12px, env(safe-area-inset-left));
+      bottom: max(14px, env(safe-area-inset-bottom)); width: 144px; height: 144px;
+      display: grid; place-items: center; border-radius: 50%; touch-action: none;
+    }
+    #move-stick {
+      width: 104px; height: 104px; border: 2px solid #ffffff50; border-radius: 50%;
+      background: #152326bb; touch-action: none;
+    }
+    #move-stick::after {
+      content: ""; display: block; width: 38px; height: 38px; margin: 31px;
+      border-radius: 50%; background: #b7f34a99;
+      transform: translate(var(--stick-x, 0), var(--stick-y, 0));
+    }
+    #actions {
+      position: absolute; right: max(14px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 10px;
+      align-items: end;
+    }
+    .touch-btn { width: 58px; height: 58px; font-size: 24px; }
+    .touch-btn--jump { width: 68px; height: 68px; }
+    .touch-btn.is-pressed { transform: scale(.92); background: #496d39; }
+    #shot-ability-tray, #shot-context { display: none; }
+    #error-overlay, #file-protocol-overlay, #mobile-start-overlay { display: none; }
+    #rotate-message { display: none; }
+    @media (orientation: portrait) and (max-width: 700px) {
+      #rotate-message {
+        position: absolute; inset: 0; z-index: 30; display: none; place-content: center;
+        padding: 24px; background: #101820; text-align: center;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="main-wrapper">
+    <div id="content-wrapper">
+      <div id="rotate-message"><h1>Rotate your device</h1><p>Best experienced in landscape.</p></div>
+      <div id="game-container">
+        <canvas id="game-canvas" aria-label="Skunked 2 game area"></canvas>
+      </div>
+      <div id="loading-screen" role="status">
+        <h1 class="brand">SKUNKED 2</h1>
+        <progress id="loading-progress" max="100" value="0"></progress>
+        <p id="loading-text">Loading...</p>
+        <p id="loading-tip"></p>
+      </div>
+      <button id="pause-btn" type="button" aria-label="Pause game" title="Pause" hidden>Ⅱ</button>
+      <div id="game-over-action-bar">
+        <button id="game-over-leaderboard-btn" type="button" aria-label="Leaderboard">🏆</button>
+        <button id="game-over-restart-btn" type="button" aria-label="Restart">↻</button>
+        <button id="game-over-menu-btn" type="button" aria-label="Main menu">⌂</button>
+      </div>
+      <div id="mobile-start-overlay"><button id="mobile-start-btn" type="button">Tap to start</button></div>
+      <div id="error-overlay" class="overlay"><div class="panel"><h2>Game error</h2><pre id="error-content"></pre><button id="error-close" class="menu-btn">Close</button><button id="error-copy" class="menu-btn">Restart</button></div></div>
+      <div id="file-protocol-overlay" class="overlay"><div class="panel"><h2>Use a web server to play</h2><button id="file-overlay-start" class="menu-btn">Start anyway</button><button id="file-overlay-close" class="menu-btn">Close</button></div></div>
+      <div id="score-container"></div>
+      <section id="start-menu-overlay" class="overlay">
+        <div class="panel">
+          <h1 class="brand">SKUNKED 2</h1>
+          <p class="subtitle">Malodor's Revenge</p>
+          <button id="menu-play-btn" class="menu-btn menu-btn--primary" type="button">Start campaign</button>
+          <button id="menu-survival-btn" class="menu-btn" type="button">Survival</button>
+          <button id="menu-scores-btn" class="menu-btn" type="button">Scores</button>
+          <button id="menu-settings-btn" class="menu-btn" type="button">Settings</button>
+        </div>
+      </section>
+      <section id="menu-scores-overlay" class="overlay hidden">
+        <div class="panel"><h2>Scores</h2><p id="menu-scores-board">Play a run to see your local scores.</p><button id="menu-scores-back" class="menu-btn menu-btn--primary" type="button">Back</button></div>
+      </section>
+      <section id="menu-settings-overlay" class="overlay hidden">
+        <div class="panel">
+          <h2>Settings</h2>
+          <label for="menu-sfx-volume">Sound effects <span id="menu-sfx-volume-value">70%</span></label>
+          <input id="menu-sfx-volume" type="range" min="0" max="100" value="70">
+          <label for="menu-music-volume">Music <span id="menu-music-volume-value">50%</span></label>
+          <input id="menu-music-volume" type="range" min="0" max="100" value="50">
+          <button id="menu-settings-back" class="menu-btn menu-btn--primary" type="button">Back</button>
+        </div>
+      </section>
+      <section id="pause-overlay" class="overlay">
+        <div class="panel pause-panel">
+          <h2>Paused</h2><p id="pause-level-info"></p>
+          <label for="sfx-volume">Sound effects <span id="sfx-volume-value">70%</span></label>
+          <input id="sfx-volume" type="range" min="0" max="100" value="70">
+          <label for="music-volume">Music <span id="music-volume-value">50%</span></label>
+          <input id="music-volume" type="range" min="0" max="100" value="50">
+          <button id="resume-btn" class="menu-btn menu-btn--primary" type="button">Resume</button>
+          <button id="pause-restart-btn" class="menu-btn" type="button">Restart run</button>
+          <button id="pause-quit-btn" class="menu-btn" type="button">Main menu</button>
+        </div>
+      </section>
+      <div id="touch-controls" aria-label="Touch controls">
+        <div id="d-pad"><div id="move-stick" aria-label="Move"></div></div>
+        <div id="actions">
+          <button id="btn-attack" class="touch-btn" type="button" aria-label="Attack">✦</button>
+          <button id="btn-special" class="touch-btn" type="button" aria-label="Kick">✹</button>
+          <button id="btn-skunk" class="touch-btn" type="button" aria-label="Skunk Shot">☁</button>
+          <button id="btn-jump" class="touch-btn touch-btn--jump" type="button" aria-label="Jump">↑</button>
+          <button id="btn-shot-cycle" class="touch-btn" type="button" aria-label="Change shot">↻</button>
+        </div>
+      </div>
+      <div id="shot-ability-tray">
+        <button class="shot-ability-btn" data-shot="skunk" type="button">Skunk</button>
+        <button class="shot-ability-btn" data-shot="fireball" type="button">Fireball</button>
+        <button class="shot-ability-btn" data-shot="hookshot" type="button">Hookshot</button>
+        <button class="shot-ability-btn" data-shot="bomb" type="button">Bomb</button>
+      </div>
+      <div id="shot-context" role="status"></div>
+    </div>
+  </div>
+  <script src="js/errorHandler.js"></script>
+  <script type="module" src="js/firebase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/utils.js"></script>
+  <script type="module" src="js/highscores.js"></script>
+  <script src="js/playGames.js"></script>
+  <script src="js/spriteLoader.js"></script>
+  <script src="js/audioManager.js"></script>
+  <script src="js/visualEffects.js"></script>
+  <script src="js/levelData.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/levelEditor.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/enemy.js"></script>
+  <script src="js/enemyManager.js"></script>
+  <script src="js/itemManager.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/achievements.js"></script>
+  <script src="js/tutorialHints.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/purchaseManager.js"></script>
+  <script src="js/skinManager.js"></script>
+  <script src="js/goldenSkin.js"></script>
+  <script>
+    function isMobile() {
+      const ua = navigator.userAgent || '';
+      return /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(ua)
+        || (navigator.maxTouchPoints > 0)
+        || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    }
+
+    function triggerKeyEvent(key, type) {
+      const map = { ' ': 'Space', enter: 'Enter', escape: 'Escape', x: 'KeyX', z: 'KeyZ', c: 'KeyC', v: 'KeyV' };
+      const code = map[key.toLowerCase()] || key;
+      window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
+    }
+
+    function initTouchControls() {
+      if (!isMobile()) return;
+      const releases = [];
+      const stick = document.getElementById('move-stick');
+      if (stick) {
+        let activePointer = null;
+        const heldKeys = new Set();
+        const updateStick = (event) => {
+          const bounds = stick.getBoundingClientRect();
+          const radius = bounds.width / 2;
+          const deltaX = event.clientX - bounds.left - radius;
+          const deltaY = event.clientY - bounds.top - radius;
+          const distance = Math.hypot(deltaX, deltaY);
+          const travel = Math.min(1, (radius - 25) / (distance || 1));
+          stick.style.setProperty('--stick-x', `${deltaX * travel}px`);
+          stick.style.setProperty('--stick-y', `${deltaY * travel}px`);
+          const nextKeys = new Set();
+          const threshold = radius * 0.25;
+          if (distance >= threshold) {
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+            const horizontal = deltaX < 0 ? 'ArrowLeft' : 'ArrowRight';
+            const vertical = deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
+            if (absX > absY * 1.3) nextKeys.add(horizontal);
+            else if (absY > absX * 1.3) nextKeys.add(vertical);
+            else {
+              nextKeys.add(horizontal);
+              nextKeys.add(vertical);
+            }
+          }
+          for (const key of heldKeys) if (!nextKeys.has(key)) triggerKeyEvent(key, 'keyup');
+          for (const key of nextKeys) if (!heldKeys.has(key)) triggerKeyEvent(key, 'keydown');
+          heldKeys.clear();
+          for (const key of nextKeys) heldKeys.add(key);
+        };
+        const releaseStick = () => {
+          const pointer = activePointer;
+          activePointer = null;
+          for (const key of heldKeys) triggerKeyEvent(key, 'keyup');
+          heldKeys.clear();
+          stick.classList.remove('is-pressed');
+          stick.style.removeProperty('--stick-x');
+          stick.style.removeProperty('--stick-y');
+          if (pointer !== null && stick.hasPointerCapture(pointer)) stick.releasePointerCapture(pointer);
+        };
+        stick.addEventListener('pointerdown', (event) => {
+          if (activePointer !== null || !window.game || game.state !== 'PLAYING') return;
+          event.preventDefault();
+          activePointer = event.pointerId;
+          stick.setPointerCapture(activePointer);
+          stick.classList.add('is-pressed');
+          updateStick(event);
+        });
+        stick.addEventListener('pointermove', (event) => {
+          if (event.pointerId === activePointer) updateStick(event);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+          stick.addEventListener(type, (event) => { if (event.pointerId === activePointer) releaseStick(); });
+        }
+        releases.push(releaseStick);
+      }
+      const dpad = document.getElementById('d-pad');
+      if (dpad) {
+        let activePointer = null;
+        const heldKeys = new Set();
+        const updateDpad = (event) => {
+          const bounds = dpad.getBoundingClientRect();
+          const dx = event.clientX - bounds.left - bounds.width / 2;
+          const dy = event.clientY - bounds.top - bounds.height / 2;
+          const distance = Math.hypot(dx, dy);
+          const threshold = Math.min(bounds.width, bounds.height) * 0.14;
+          const nextKeys = new Set();
+          if (distance >= threshold) {
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+            const horizontal = dx < 0 ? 'ArrowLeft' : 'ArrowRight';
+            const vertical = dy < 0 ? 'ArrowUp' : 'ArrowDown';
+            if (absX > absY * 1.3) nextKeys.add(horizontal);
+            else if (absY > absX * 1.3) nextKeys.add(vertical);
+            else {
+              nextKeys.add(horizontal);
+              nextKeys.add(vertical);
+            }
+          }
+          for (const key of heldKeys) if (!nextKeys.has(key)) triggerKeyEvent(key, 'keyup');
+          for (const key of nextKeys) if (!heldKeys.has(key)) triggerKeyEvent(key, 'keydown');
+          heldKeys.clear();
+          for (const key of nextKeys) heldKeys.add(key);
+        };
+        const releaseDpad = () => {
+          const pointer = activePointer;
+          activePointer = null;
+          for (const key of heldKeys) triggerKeyEvent(key, 'keyup');
+          heldKeys.clear();
+          const stickControl = document.getElementById('move-stick');
+          if (stickControl) stickControl.classList.remove('is-pressed');
+          if (pointer !== null && dpad.hasPointerCapture(pointer)) dpad.releasePointerCapture(pointer);
+        };
+        dpad.addEventListener('pointerdown', (event) => {
+          if (activePointer !== null || !window.game || game.state !== 'PLAYING') return;
+          event.preventDefault();
+          activePointer = event.pointerId;
+          dpad.setPointerCapture(activePointer);
+          const stickControl = document.getElementById('move-stick');
+          if (stickControl) stickControl.classList.add('is-pressed');
+          updateDpad(event);
+        });
+        dpad.addEventListener('pointermove', (event) => {
+          if (event.pointerId === activePointer) updateDpad(event);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+          dpad.addEventListener(type, (event) => { if (event.pointerId === activePointer) releaseDpad(); });
+        }
+        releases.push(releaseDpad);
+      }
+      const setupBtn = (id, key) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.oncontextmenu = (event) => { event.preventDefault(); return false; };
+        let activePointer = null;
+        const down = (event) => {
+          if (activePointer !== null || !window.game || game.state !== 'PLAYING' || btn.classList.contains('disabled')) return;
+          event.preventDefault();
+          activePointer = event.pointerId;
+          btn.setPointerCapture(activePointer);
+          btn.classList.add('is-pressed');
+          try { if (navigator.vibrate) navigator.vibrate(10); } catch (error) { console.warn('Vibration unavailable', error); }
+          triggerKeyEvent(key, 'keydown');
+        };
+        const up = (event) => {
+          if (event && event.pointerId !== activePointer) return;
+          const pointer = activePointer;
+          activePointer = null;
+          btn.classList.remove('is-pressed');
+          triggerKeyEvent(key, 'keyup');
+          if (pointer !== null && btn.hasPointerCapture(pointer)) btn.releasePointerCapture(pointer);
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('lostpointercapture', up);
+        btn.addEventListener('click', (event) => {
+          if (event.detail !== 0 || !window.game || game.state !== 'PLAYING' || btn.classList.contains('disabled')) return;
+          triggerKeyEvent(key, 'keydown');
+          triggerKeyEvent(key, 'keyup');
+        });
+        releases.push(() => up());
+      };
+      setupBtn('btn-jump', ' ');
+      setupBtn('btn-attack', 'x');
+      setupBtn('btn-special', 'z');
+      setupBtn('btn-shot-cycle', 'v');
+      setupBtn('btn-skunk', 'c');
+      const releaseAll = () => {
+        releases.forEach((release) => release());
+        if (window.game && typeof game._clearAllInput === 'function') game._clearAllInput();
+      };
+      window.addEventListener('blur', releaseAll);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+      window.addEventListener('gameStateChange', (event) => {
+        if (event.detail && event.detail.state !== 'PLAYING') releaseAll();
+      });
+    }
+
+    function initShotAbilityTray() {
+      const tray = document.getElementById('shot-ability-tray');
+      if (!tray) return;
+      tray.querySelectorAll('[data-shot]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const player = window.game && window.game.player;
+          if (player && typeof player.selectSkunkShot === 'function') player.selectSkunkShot(button.dataset.shot);
+          tray.style.display = 'none';
+        });
+      });
+      const cycleButton = document.getElementById('btn-shot-cycle');
+      if (cycleButton) cycleButton.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        tray.style.display = tray.style.display === 'grid' ? 'none' : 'grid';
+      });
+    }
+
+    window._startMenuVisible = true;
+    const byId = (id) => document.getElementById(id);
+    byId('menu-play-btn').addEventListener('click', () => { if (window.game) window.game.startGame(0, 'arcade'); });
+    byId('menu-survival-btn').addEventListener('click', () => {
+      if (window.game) {
+        window.game.gameMode = 'survival';
+        window.game.startGame(0, 'survival');
+      }
+    });
+    byId('menu-scores-btn').addEventListener('click', () => { byId('menu-scores-overlay').classList.remove('hidden'); });
+    byId('menu-settings-btn').addEventListener('click', () => { byId('menu-settings-overlay').classList.remove('hidden'); });
+    byId('menu-scores-back').addEventListener('click', () => { byId('menu-scores-overlay').classList.add('hidden'); });
+    byId('menu-settings-back').addEventListener('click', () => { byId('menu-settings-overlay').classList.add('hidden'); });
+    byId('pause-btn').addEventListener('click', () => { if (window.game) window.game.togglePause(); });
+    byId('resume-btn').addEventListener('click', () => { if (window.game && window.game.state === 'PAUSED') window.game.togglePause(); });
+    byId('pause-restart-btn').addEventListener('click', () => { if (window.game) window.game.startGame(0, window.game.gameMode); });
+    byId('pause-quit-btn').addEventListener('click', () => {
+      if (window.game && typeof window.game._returnToMenuFromStory === 'function') window.game._returnToMenuFromStory();
+      byId('pause-overlay').style.display = 'none';
+    });
+    byId('game-over-restart-btn').addEventListener('click', () => { if (window.game) window.game.startGame(0, window.game.gameMode); });
+    byId('game-over-menu-btn').addEventListener('click', () => { if (window.game) window.game._returnToMenuFromStory(); });
+    byId('game-over-leaderboard-btn').addEventListener('click', () => {
+      if (window.PlayGamesServices) window.PlayGamesServices.showLeaderboard();
+    });
+    byId('error-close').addEventListener('click', () => { byId('error-overlay').style.display = 'none'; });
+    byId('error-copy').addEventListener('click', () => { location.reload(); });
+    window.addEventListener('gameStateChange', (event) => {
+      const state = event.detail && event.detail.state;
+      byId('pause-btn').hidden = state !== 'PLAYING';
+      byId('game-over-action-bar').style.display = state === 'GAME_OVER' ? 'flex' : 'none';
+      if (state === 'MENU' && window._startMenuVisible) byId('start-menu-overlay').classList.remove('hidden');
+      if (state !== 'MENU') byId('start-menu-overlay').classList.add('hidden');
+    });
+    initTouchControls();
+    initShotAbilityTray();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
