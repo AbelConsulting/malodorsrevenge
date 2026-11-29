@@ -233,7 +233,7 @@ for (const [id, startX, startY, anchorX, landingX] of [
 }
 
 for (const phase of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-    test(`Municipal Links first lift is reachable without ammo at phase ${phase}`, () => {
+    test(`Grime District first lift is reachable without ammo at phase ${phase}`, () => {
         const { level, player } = setup('level_2');
         const lift = level.platforms.find(p => p.type === 'moving' && p.initialX === 1840);
         level._motionTime = phase / lift.speed;

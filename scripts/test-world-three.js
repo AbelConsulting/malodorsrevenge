@@ -61,7 +61,7 @@ for (const id of ['level_3', 'level_3_boss']) {
     });
 }
 
-test('Range Championship boss arena stays open', () => {
+test('Stinkpeak Dojo boss arena stays open', () => {
     const { stage, level } = loadStage('level_3_boss');
     assert.equal(stage.completion.bossTriggerX, 4440);
     assert.equal(stage.completion.exitX, 5280);

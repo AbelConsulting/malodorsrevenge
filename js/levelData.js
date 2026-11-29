@@ -10,7 +10,7 @@ const LEVEL_CONFIGS = [
     // STAGE 1-1: FOREST OUTSKIRTS — THE RUN
     // =========================================================
     {
-        name: "Pine Valley Front Nine",
+        name: "Whisperwood Outskirts",
         id: "level_1",
         width: 13200,
         completion: { exitX: 13100 },
@@ -221,7 +221,7 @@ const LEVEL_CONFIGS = [
     // STAGE 1-2: FOREST SHOWDOWN
     // =========================================================
     {
-        name: "Pine Valley Playoff",
+        name: "Whisperwood Showdown",
         id: "level_1_boss",
         width: 5200,
         completion: { bossTriggerX: 4380, exitX: 5100 },
@@ -303,7 +303,7 @@ const LEVEL_CONFIGS = [
     // STAGE 2-1: SKUNK CITY — THE RUN
     // =========================================================
     {
-        name: "Municipal Links",
+        name: "Grime District",
         id: "level_2",
         width: 12000,
         completion: { exitX: 11900 },
@@ -444,7 +444,7 @@ const LEVEL_CONFIGS = [
     // STAGE 2-2: CITY SHOWDOWN
     // =========================================================
     {
-        name: "Municipal Match Play",
+        name: "Grime District Showdown",
         id: "level_2_boss",
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
@@ -513,7 +513,7 @@ const LEVEL_CONFIGS = [
     // STAGE 3-1: MOUNTAIN DOJO — THE RUN
     // =========================================================
     {
-        name: "Summit Driving Range",
+        name: "Stinkpeak Ascent",
         id: "level_3",
         width: 15000,
         completion: { exitX: 14900 },
@@ -663,7 +663,7 @@ const LEVEL_CONFIGS = [
     // STAGE 3-2: DOJO SHOWDOWN
     // =========================================================
     {
-        name: "Range Championship",
+        name: "Stinkpeak Dojo",
         id: "level_3_boss",
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
@@ -715,7 +715,7 @@ const LEVEL_CONFIGS = [
     // STAGE 4-1: CRYSTAL CAVERNS — THE RUN
     // =========================================================
     {
-        name: "Crystal Back Nine",
+        name: "Fumecrystal Caverns",
         id: "level_4",
         width: 16000,
         completion: { exitX: 15900 },
@@ -821,7 +821,7 @@ const LEVEL_CONFIGS = [
     // STAGE 4-2: CRYSTAL SHOWDOWN
     // =========================================================
     {
-        name: "Gemstone Playoff",
+        name: "Crystal Core Clash",
         id: "level_4_boss",
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
@@ -866,7 +866,7 @@ const LEVEL_CONFIGS = [
     // STAGE 5-1: CRYSTAL CAVERNS DEPTHS — THE RUN
     // =========================================================
     {
-        name: "The Deep Rough",
+        name: "The Fume Below",
         id: "level_5",
         width: 16000,
         completion: { exitX: 15900 },
@@ -976,7 +976,7 @@ const LEVEL_CONFIGS = [
     // STAGE 5-2: DEPTHS SHOWDOWN
     // =========================================================
     {
-        name: "Deep Rough Playoff",
+        name: "The Fume Below: Last Stand",
         id: "level_5_boss",
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
@@ -1021,7 +1021,7 @@ const LEVEL_CONFIGS = [
     // STAGE 6-1: NEON CROSSROADS — THE RUN
     // =========================================================
     {
-        name: "Night Links",
+        name: "Neon Stenchway",
         id: "level_6",
         width: 12000,
         completion: { exitX: 11900 },
@@ -1121,7 +1121,7 @@ const LEVEL_CONFIGS = [
     // STAGE 6-2: NEON SHOWDOWN
     // =========================================================
     {
-        name: "Floodlight Playoff",
+        name: "Neon District Showdown",
         id: "level_6_boss",
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
@@ -1166,7 +1166,7 @@ const LEVEL_CONFIGS = [
     // STAGE 7-1: CRYSTAL RIDGE — THE RUN
     // =========================================================
     {
-        name: "Eagle Ridge",
+        name: "Stinkstone Ridge",
         id: "level_7",
         width: 16000,
         completion: { exitX: 15900 },
@@ -1274,7 +1274,7 @@ const LEVEL_CONFIGS = [
     // STAGE 7-2: RIDGE SHOWDOWN
     // =========================================================
     {
-        name: "Eagle Ridge Playoff",
+        name: "Ridge of Ruin",
         id: "level_7_boss",
         width: 5000,
         completion: { bossTriggerX: 4200, exitX: 4900 },
@@ -1320,7 +1320,7 @@ const LEVEL_CONFIGS = [
     // STAGE 8-1: ABYSSAL CAVERNS — THE RUN
     // =========================================================
     {
-        name: "Devil's Dogleg",
+        name: "The Stenchworks",
         id: "level_8",
         width: 16000,
         completion: { exitX: 15900 },
@@ -1431,7 +1431,7 @@ const LEVEL_CONFIGS = [
     // STAGE 8-2: ABYSS SHOWDOWN
     // =========================================================
     {
-        name: "Dogleg Playoff",
+        name: "Stenchworks Showdown",
         id: "level_8_boss",
         width: 5000,
         completion: { bossTriggerX: 4200, exitX: 4900 },
@@ -1477,7 +1477,7 @@ const LEVEL_CONFIGS = [
     // STAGE 9-1: NEON NEXUS — THE RUN
     // =========================================================
     {
-        name: "Midnight Fairway",
+        name: "Malodor's Orbit",
         id: "level_9",
         width: 12000,
         completion: { exitX: 11900 },
@@ -1583,7 +1583,7 @@ const LEVEL_CONFIGS = [
     // STAGE 9-2: NEXUS SHOWDOWN
     // =========================================================
     {
-        name: "Midnight Playoff",
+        name: "The Reeking Moon",
         id: "level_9_boss",
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
@@ -1628,7 +1628,7 @@ const LEVEL_CONFIGS = [
     // STAGE 10-1: FINAL SHOWDOWN — THE RUN
     // =========================================================
     {
-        name: "Championship Course",
+        name: "Malodor's Citadel",
         id: "level_10",
         width: 12000,
         completion: { exitX: 11900 },
@@ -1734,7 +1734,7 @@ const LEVEL_CONFIGS = [
     // STAGE 10-2: FINAL CONFRONTATION
     // =========================================================
     {
-        name: "The Final Putt",
+        name: "Malodor's Revenge",
         id: "level_10_boss",
         width: 5000,
         completion: { bossTriggerX: 4200, exitX: 4900 },
@@ -1822,7 +1822,7 @@ LEVEL_CONFIGS.forEach(level => {
 // Compact fighting arena used exclusively for Survival Mode.
 // No boss, no exit — enemies come in escalating waves until the player falls.
 const SURVIVAL_ARENA_CONFIG = {
-    name: "Endless Back Nine",
+    name: "Skunkworks Arena",
     id: "survival_arena",
     width: 2800,
     height: 780,

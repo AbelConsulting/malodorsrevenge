@@ -133,7 +133,7 @@ class UI {
     showLevelTitle(levelName, levelNumber) {
         try {
             this._levelTitleUntil = Date.now() + 3000;
-            this._levelTitleText = `HOLE ${levelNumber}`;
+            this._levelTitleText = `STAGE ${levelNumber}`;
             this._levelNameText = String(levelName || '');
         } catch (e) {
             // no-op
@@ -373,10 +373,10 @@ class UI {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 let levelText;
-                if (levelName === 'Endless Back Nine') {
-                    levelText = levelReached > 0 ? `BACK NINE \u2022 PAIRING ${levelReached}` : 'ENDLESS BACK NINE';
+                if (levelName === 'Skunkworks Arena') {
+                    levelText = levelReached > 0 ? `SKUNKWORKS \u2022 WAVE ${levelReached}` : 'SKUNKWORKS ARENA';
                 } else {
-                    levelText = levelName ? `HOLE ${levelReached} \u2022 ${levelName.toUpperCase()}` : `HOLE ${levelReached}`;
+                    levelText = levelName ? `STAGE ${levelReached} \u2022 ${levelName.toUpperCase()}` : `STAGE ${levelReached}`;
                 }
                 ctx.fillText(levelText, cx, titleY + 40);
                 ctx.restore();

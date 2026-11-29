@@ -3155,7 +3155,7 @@ class Game {
             // Capture level / wave reached
             if (this.gameMode === 'survival') {
                 this._gameOverLevelReached = this.survivalWave;
-                this._gameOverLevelName    = 'Endless Back Nine';
+                this._gameOverLevelName    = SURVIVAL_ARENA_CONFIG.name;
                 // Save to local survival leaderboard
                 try {
                     if (window.Highscores && typeof Highscores.addSurvivalScore === 'function') {
