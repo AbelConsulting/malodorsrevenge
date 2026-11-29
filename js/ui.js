@@ -204,6 +204,78 @@ class UI {
         // canvas background still looks nice).
     }
 
+    drawStoryScreen(ctx) {
+        this.drawMenu(ctx);
+
+        const scale = Math.max(0.7, Math.min(1, this.width / 800, this.height / 560));
+        const cx = this.width / 2;
+        const panelWidth = Math.min(this.width - 32 * scale, 840 * scale);
+        const panelHeight = Math.min(this.height - 32 * scale, 460 * scale);
+        const panelX = cx - panelWidth / 2;
+        const panelY = (this.height - panelHeight) / 2;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(5, 8, 18, 0.94)';
+        ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+        ctx.strokeStyle = 'rgba(0, 255, 119, 0.75)';
+        ctx.lineWidth = 2 * scale;
+        ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#00FF77';
+        ctx.shadowBlur = 14 * scale;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${38 * scale}px 'Bangers', 'Arial Black', Impact, sans-serif`;
+        ctx.fillText('THE STORY SO FAR', cx, panelY + 52 * scale);
+
+        const paragraphs = [
+            'Malodor was defeated, and the city finally breathed easy. Everyone thought the stink was gone for good.',
+            "They were wrong. Malodor is back with a sharper look, bigger stink, and more power than ever.",
+            'Chip Savage must face him again and stop the stink from taking over the city. This time, Malodor is ready for a rematch.'
+        ];
+        const textWidth = panelWidth - 64 * scale;
+        const lineHeight = 27 * scale;
+        const paragraphGap = 12 * scale;
+        let y = panelY + 112 * scale;
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.font = `${20 * scale}px 'Space Grotesk', 'Segoe UI', sans-serif`;
+
+        for (const paragraph of paragraphs) {
+            const lines = [];
+            let line = '';
+            for (const word of paragraph.split(/\s+/)) {
+                const candidate = line ? `${line} ${word}` : word;
+                if (line && ctx.measureText(candidate).width > textWidth) {
+                    lines.push(line);
+                    line = word;
+                } else {
+                    line = candidate;
+                }
+            }
+            if (line) lines.push(line);
+
+            for (const textLine of lines) {
+                ctx.fillText(textLine, cx, y);
+                y += lineHeight;
+            }
+            y += paragraphGap;
+        }
+
+        const promptY = panelY + panelHeight - 38 * scale;
+        ctx.font = `bold ${16 * scale}px 'Press Start 2P', monospace`;
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 8 * scale;
+        ctx.fillText('PRESS ENTER / SPACE / TAP TO BEGIN', cx, promptY - 8 * scale);
+        ctx.font = `${12 * scale}px 'Space Grotesk', 'Segoe UI', sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.shadowBlur = 0;
+        ctx.fillText('ESC TO RETURN TO TITLE', cx, promptY + 16 * scale);
+        ctx.restore();
+    }
+
     drawPauseMenu(ctx) {
         // Background overlay
         ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
@@ -936,7 +1008,7 @@ class UI {
         ctx.fillStyle = 'rgba(255, 215, 0, 0.85)';
         ctx.shadowColor = 'rgba(255, 215, 0, 0.55)';
         ctx.shadowBlur = 8;
-        ctx.fillText('The streets are safe \u2014 for now. Chip Savage endures.', cx, titleY + 66);
+        ctx.fillText("Malodor fell once. Now he's back \u2014 stronger, cooler, and ready to stink up the city.", cx, titleY + 66);
         ctx.restore();
 
         // ── Achievement banners ──

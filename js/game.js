@@ -65,7 +65,8 @@ class Game {
 
 
         // Game state
-        this.state = "MENU"; // MENU, PLAYING, PAUSED, GAME_OVER
+        this.state = "MENU"; // MENU, STORY, PLAYING, PAUSED, GAME_OVER
+        this._storySeen = false;
         this.score = 0;
         this.lives = 3;
 
@@ -344,7 +345,9 @@ class Game {
 
                 // Global controls
                     if (key === 'escape') {
-                        if (this.state === 'GAME_OVER' && !this._isGameOverLocked()) {
+                        if (this.state === 'STORY') {
+                            this._returnToMenuFromStory();
+                        } else if (this.state === 'GAME_OVER' && !this._isGameOverLocked()) {
                             // Return to menu from game over
                             this.audioManager.playSound && this.audioManager.playSound('ui_confirm');
                             this.state = 'MENU';
@@ -359,6 +362,11 @@ class Game {
                     // without requiring a keyboard or touch input).
                     // Block if the HTML start-menu overlay is active
                     if (this.state === 'MENU' && window._startMenuVisible) return;
+                    if (this.state === 'STORY') {
+                        this.audioManager.playSound && this.audioManager.playSound('ui_confirm');
+                        this.startGame(0, this.gameMode);
+                        return;
+                    }
                     if (this.state === 'VICTORY') {
                         // After campaign clear: gently fade out and
                         // reload to the main menu rather than instantly
@@ -491,6 +499,11 @@ class Game {
                 // Allow tapping to start/restart in non-playing states
                 // Block if the HTML start-menu overlay is active
                 if (this.state === 'MENU' && window._startMenuVisible) return;
+                if (this.state === 'STORY') {
+                    this.audioManager.playSound && this.audioManager.playSound('ui_confirm');
+                    this.startGame(0, this.gameMode);
+                    return;
+                }
                 if (this.state === 'VICTORY') {
                     this._returnToMenuAfterVictory();
                     return;
@@ -578,6 +591,11 @@ class Game {
                 if (!ev) return;
                 // Block if the HTML start-menu overlay is active
                 if (this.state === 'MENU' && window._startMenuVisible) return;
+                if (this.state === 'STORY') {
+                    this.audioManager.playSound && this.audioManager.playSound('ui_confirm');
+                    this.startGame(0, this.gameMode);
+                    return;
+                }
                 if (this.state === 'VICTORY') {
                     this._returnToMenuAfterVictory();
                     return;
@@ -623,10 +641,38 @@ class Game {
             });
             }
 
+        _showStoryScreen() {
+            this.state = 'STORY';
+            const overlay = document.getElementById('start-menu-overlay');
+            if (overlay) {
+                overlay.hidden = true;
+                overlay.style.display = 'none';
+            }
+            if (typeof window !== 'undefined') window._startMenuVisible = false;
+            this.dispatchGameStateChange();
+        }
+
+        _returnToMenuFromStory() {
+            this.state = 'MENU';
+            const overlay = document.getElementById('start-menu-overlay');
+            if (overlay) {
+                overlay.hidden = false;
+                overlay.style.display = '';
+            }
+            if (typeof window !== 'undefined') window._startMenuVisible = !!overlay;
+            this.dispatchGameStateChange();
+        }
+
         // Start or restart the game (New Game)
         // mode: 'arcade' (default) | 'survival'
         async startGame(levelIndex = 0, mode = 'arcade') {
             if (typeof Config !== 'undefined' && Config.DEBUG) console.log('Game.startGame() called, level:', levelIndex, 'mode:', mode);
+
+            if (this.state === 'MENU' && !this._storySeen && levelIndex === 0) {
+                this._showStoryScreen();
+                return;
+            }
+            if (this.state === 'STORY') this._storySeen = true;
 
             // Analytics: track retry when restarting after game over or victory
             try {
@@ -3471,12 +3517,13 @@ class Game {
         // HTML start-menu-overlay covers the canvas and the drawn menu is only
         // a simple background with particles.  This saves significant GPU/CPU
         // cycles on mobile devices.
-        if (this.state === 'MENU') {
+        if (this.state === 'MENU' || this.state === 'STORY') {
             const scaleX = this.ctx.canvas.width / (this.viewWidth || this.width);
             const scaleY = this.ctx.canvas.height / (this.viewHeight || this.height);
             this.ctx.save();
             this.ctx.scale(scaleX, scaleY);
-            this.ui.drawMenu(this.ctx);
+            if (this.state === 'STORY') this.ui.drawStoryScreen(this.ctx);
+            else this.ui.drawMenu(this.ctx);
             this.ctx.restore();
             return;
         }
