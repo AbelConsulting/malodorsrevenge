@@ -32,11 +32,11 @@ function setup(platforms = []) {
 const elements = [
     ['vine', 'wall_tile_fire', 'fireball'],
     ['rock', 'wall_tile_bomb', 'bomb'],
-    ['shock', 'wall_tile_shock', 'gold']
+    ['shock', 'wall_tile_shock', 'skunk']
 ];
 
 for (const [material, tile, correctShot] of elements) {
-    for (const shot of ['gold', 'fireball', 'bomb', 'hookshot']) {
+    for (const shot of ['skunk', 'fireball', 'bomb', 'hookshot']) {
         test(`${tile} ${shot === correctShot ? 'accepts' : 'rejects'} ${shot}`, () => {
             for (const definition of [{ material }, { tile }, { tile, material: 'vine' }]) {
                 const { level } = setup([{ x: 300, y: 200, width: 80, height: 480, type: 'wall', ...definition }]);
@@ -68,7 +68,7 @@ for (const [material, tile, correctShot] of elements) {
         assert.equal(player.golfAmmo, 1);
         assert.equal(player.golfProjectiles.length, 0);
         assert.equal(player.golfSprays[0].wallMaterial, material);
-        if (material === 'shock') assert.equal(player.golfSprays[0].wallRingColor, '#FFD54A');
+        if (material === 'shock') assert.equal(player.golfSprays[0].wallRingColor, '#8FD344');
     });
 
     test(`${material} artwork matches its element in direct and scaled-cache rendering`, () => {
@@ -94,13 +94,18 @@ for (const [material, tile, correctShot] of elements) {
 test('plain and explicitly solid walls stay indestructible for every shot', () => {
     for (const tile of ['wall_tile', 'wall_tile_fire', 'wall_tile_bomb', 'wall_tile_shock']) {
         const { level } = setup([{ x: 300, y: 200, width: 80, height: 480, type: 'wall', material: 'solid', tile }]);
-        for (const shot of ['gold', 'fireball', 'bomb', 'hookshot']) {
+        for (const shot of ['skunk', 'fireball', 'bomb', 'hookshot']) {
             assert.equal(level.hitWall(level.platforms[0], shot).destroyed, false);
         }
     }
 });
 
-test('the optional shock wall can be climbed without ammo', () => {
+test('legacy gold shot IDs still open shock walls', () => {
+    const { level } = setup([{ x: 300, y: 200, width: 80, height: 480, type: 'wall', material: 'shock' }]);
+    assert.equal(level.hitWall(level.platforms[0], 'gold').destroyed, true);
+});
+
+test('the optional shock wall can be climbed without Skunk Shot ammo', () => {
     const { level, player, stage } = setup();
     level.loadLevel(stage);
     const wall = level.platforms.find(p => p.material === 'shock' && p.x === 8460);

@@ -488,8 +488,10 @@ class ItemManager {
             }
             return { type: 'DAMAGE_BOOST', success: true };
         } else if (item.type === 'SKUNK_POWERUP') {
-            // Give player 2 Golf Shots
-            if (player.golfAmmo !== undefined) {
+            // Give the player two Skunk Shots.
+            if (player.skunkAmmo !== undefined) {
+                player.skunkAmmo += 2;
+            } else if (player.golfAmmo !== undefined) {
                 player.golfAmmo += 2;
             }
             return { type: 'SKUNK_POWERUP', success: true, ammo: 2 };
@@ -686,15 +688,14 @@ class ItemManager {
                 
                 Utils.drawDamageBoostItem(ctx, -item.width / 2, -item.height / 2, item.width);
             } else if (item.type === 'SKUNK_POWERUP') {
-                // Rainbow color-cycling glow behind the floating golf ball
-                const hue = (Date.now() / 15) % 360;
+                // Lime-green glow behind the floating spray cloud.
                 ctx.save();
                 const glowSize = item.width * 1.1;
                 const glowPulse = 0.4 + Math.sin(Date.now() / 160) * 0.25;
                 const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, glowSize);
-                gradient.addColorStop(0, `hsla(${hue}, 100%, 65%, ${glowPulse})`);
-                gradient.addColorStop(0.3, `hsla(${(hue + 40) % 360}, 100%, 60%, ${glowPulse * 0.6})`);
-                gradient.addColorStop(1, `hsla(${hue}, 100%, 60%, 0)`);
+                gradient.addColorStop(0, `rgba(208, 255, 135, ${glowPulse})`);
+                gradient.addColorStop(0.3, `rgba(125, 205, 55, ${glowPulse * 0.6})`);
+                gradient.addColorStop(1, 'rgba(125, 205, 55, 0)');
                 ctx.fillStyle = gradient;
                 ctx.beginPath();
                 ctx.arc(0, 0, glowSize, 0, Math.PI * 2);
@@ -708,15 +709,13 @@ class ItemManager {
                     for (const glow of item.glowParticles) {
                         const alpha = 1 - (glow.age / glow.life);
                         ctx.globalAlpha = alpha * 0.7;
-                        const glowHue = (hue + (glow.x + glow.y) * 4) % 360;
-                        
                         const glowGrad = ctx.createRadialGradient(
                             glow.x, glow.y, 0,
                             glow.x, glow.y, glow.size
                         );
-                        glowGrad.addColorStop(0, `hsl(${glowHue}, 100%, 80%)`);
-                        glowGrad.addColorStop(0.5, `hsl(${glowHue}, 100%, 60%)`);
-                        glowGrad.addColorStop(1, `hsla(${glowHue}, 100%, 60%, 0)`);
+                        glowGrad.addColorStop(0, '#E7FFC5');
+                        glowGrad.addColorStop(0.5, '#8FD344');
+                        glowGrad.addColorStop(1, 'rgba(125, 205, 55, 0)');
                         ctx.fillStyle = glowGrad;
                         ctx.beginPath();
                         ctx.arc(glow.x, glow.y, glow.size, 0, Math.PI * 2);
@@ -725,36 +724,18 @@ class ItemManager {
                     ctx.restore();
                 }
                 
-                // Draw the floating golf ball (white sphere with dimples)
-                const ballRadius = item.width * 0.42;
+                // Draw the Skunk Shot ammo as a floating spray cloud.
+                const puffRadius = item.width * 0.22;
                 ctx.save();
-                const ballShade = ctx.createRadialGradient(
-                    -ballRadius * 0.35, -ballRadius * 0.35, ballRadius * 0.1,
-                    0, 0, ballRadius
-                );
-                ballShade.addColorStop(0, '#FFFFFF');
-                ballShade.addColorStop(0.7, '#F2F2F2');
-                ballShade.addColorStop(1, '#D8D8D8');
-                ctx.fillStyle = ballShade;
+                ctx.fillStyle = '#B9F275';
+                ctx.strokeStyle = '#548C2B';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
+                ctx.arc(-puffRadius * 0.78, puffRadius * 0.15, puffRadius * 0.78, 0, Math.PI * 2);
+                ctx.arc(0, -puffRadius * 0.2, puffRadius, 0, Math.PI * 2);
+                ctx.arc(puffRadius * 0.78, puffRadius * 0.15, puffRadius * 0.78, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = 'rgba(160, 160, 160, 0.8)';
-                ctx.lineWidth = 1;
                 ctx.stroke();
-
-                // Dimples
-                ctx.fillStyle = 'rgba(180, 180, 180, 0.55)';
-                const dimpleRing = [
-                    [0, -ballRadius * 0.5], [ballRadius * 0.45, -ballRadius * 0.18],
-                    [ballRadius * 0.28, ballRadius * 0.4], [-ballRadius * 0.28, ballRadius * 0.4],
-                    [-ballRadius * 0.45, -ballRadius * 0.18], [0, 0]
-                ];
-                for (const [dx, dy] of dimpleRing) {
-                    ctx.beginPath();
-                    ctx.arc(dx, dy, ballRadius * 0.12, 0, Math.PI * 2);
-                    ctx.fill();
-                }
                 ctx.restore();
             }
 

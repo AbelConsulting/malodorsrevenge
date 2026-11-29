@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { loadStage, analyzeReachability } = require('./reachability.js');
 
-const SHOTS = { rock: 'bomb', vine: 'fireball', shock: 'gold' };
+const SHOTS = { rock: 'bomb', vine: 'fireball', shock: 'skunk' };
 
 function tick(level, player) {
     level.update(1 / 60);
@@ -10,7 +10,7 @@ function tick(level, player) {
 }
 
 for (const id of ['level_3', 'level_3_boss']) {
-    test(`${id} exit, pickups and idol perches are reachable without golf ammo`, () => {
+    test(`${id} exit, pickups and idol perches are reachable without Skunk Shot ammo`, () => {
         const { level, stage, surfaces, reached } = analyzeReachability(id);
         const unreached = surfaces.filter(p => !reached.has(p) && p.type !== 'wall');
         assert.equal(unreached.map(p => `${p.type}@${p.x},${p.y}`).join(' '), '');
@@ -52,7 +52,7 @@ for (const id of ['level_3', 'level_3_boss']) {
             for (let frame = 0; frame < Math.ceil(wall.height / player.climbSpeed * 60) + 8; frame++) tick(level, player);
             assert.equal(player.y, wall.y - player.height);
 
-            for (const wrong of ['gold', 'fireball', 'bomb', 'hookshot'].filter(s => s !== SHOTS[wall.material])) {
+            for (const wrong of ['skunk', 'fireball', 'bomb', 'hookshot'].filter(s => s !== SHOTS[wall.material])) {
                 assert.equal(level.hitWall(wall, wrong).destroyed, false);
             }
             assert.equal(level.hitWall(wall, SHOTS[wall.material]).destroyed, true);

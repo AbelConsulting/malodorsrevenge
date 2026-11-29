@@ -46,7 +46,7 @@ class GameApp {
         this._loadingTips = [
             'Chain combos within 2 seconds for up to 10\u00d7 score!',
             'Kick grants invincibility frames \u2014 dash through attacks!',
-            'Golf Shot disrupts Kamikaze fuses \u2014 force early detonation!',
+            'Skunk Shot disrupts Kamikaze fuses \u2014 force early detonation!',
             'Collect all 3 Golden Cups per hole for +30% damage \u0026 +25% speed!',
             'Double-jump over a Jumper rival\u2019s arc.',
             'Watch a course champion\u2019s wind-up before committing to attacks.',
@@ -280,7 +280,7 @@ class GameApp {
                     const axisX = (gp.axes && gp.axes.length > 2) ? gp.axes[2] : (gp.axes ? gp.axes[0] : 0);
                     this._setKeyState('ArrowLeft', axisX < -0.25);
                     this._setKeyState('ArrowRight', axisX > 0.25);
-                    // Trigger = Golf Shot
+                    // Trigger = Skunk Shot
                     const trigger = this._getButtonPressed(gp, 0);
                     this._setKeyState('c', trigger);
                 }
@@ -795,7 +795,7 @@ class GameApp {
         this._setKeyState('ArrowUp',    upDown    || dpadUp);
         this._setKeyState('ArrowDown',  downDown  || dpadDown);
 
-        // Left trigger: Golf Shot (KeyC)
+        // Left trigger: Skunk Shot (KeyC)
         const leftTrigger = leftIsXr
             ? (this._getButtonPressed(leftPad, 0) || this._getButtonPressed(leftPad, 1))
             : (this._getButtonPressed(leftPad, 6) || (!isStandard && this._getButtonPressed(leftPad, 4)));
@@ -824,7 +824,7 @@ class GameApp {
         const xPressed = isStandard ? this._getButtonPressed(actionPad, 2) : false;
         const yPressed = isStandard ? this._getButtonPressed(actionPad, 3) : false;
         
-        // Standard RB selects shots; VR right grip still fires Golf Shot.
+        // Standard RB selects shots; VR right grip still fires Skunk Shot.
         const rightBumper = isStandard ? this._getButtonPressed(actionPad, 5) : false;
         const rightGrip = rightIsXr
             ? this._getButtonPressed(actionPad, 1)
@@ -834,7 +834,7 @@ class GameApp {
         this._setKeyState(' ', aPressed);
         // Standard X/Y + right trigger: regular attack (KeyX)
         this._setKeyState('x', rightTrigger || xPressed || yPressed);
-        // Left trigger (or VR right grip): Golf Shot (KeyC); Xbox B remains Kick (KeyZ).
+        // Left trigger (or VR right grip): Skunk Shot (KeyC); Xbox B remains Kick (KeyZ).
         this._setKeyState('c', leftTrigger || rightGrip);
         this._setKeyState('z', bPressed);
         // Left bumper / Start button: pause (Escape)
@@ -1600,6 +1600,7 @@ class GameApp {
             ['kamikaze_explosion', 'assets/audio/sfx/kamikaze_explosion.wav'],
             ['kamikaze_fuse', 'assets/audio/sfx/kamikaze_fuse.wav'],
             // New gameplay sound effects
+            ['skunk_shot', 'assets/audio/sfx/skunk_spray.wav'],
             ['golf_shot', 'assets/audio/sfx/skunk_spray.wav'],
             ['dash', 'assets/audio/sfx/dash.wav'],
             ['double_jump', 'assets/audio/sfx/double_jump.wav'],

@@ -158,11 +158,11 @@ for (const [id, group, x, y, action, startX, startY, target] of routes) {
 }
 
 for (const [id, x, baseY, roofY, material, shot] of [
-    ['level_2', 3000, 380, 240, 'shock', 'gold'],
-    ['level_2', 5210, 400, 270, 'shock', 'gold'],
+    ['level_2', 3000, 380, 240, 'shock', 'skunk'],
+    ['level_2', 5210, 400, 270, 'shock', 'skunk'],
     ['level_2', 7390, 360, 220, 'vine', 'fireball'],
     ['level_2', 9470, 340, 210, 'rock', 'bomb'],
-    ['level_2_boss', 2520, 390, 270, 'shock', 'gold']
+    ['level_2_boss', 2520, 390, 270, 'shock', 'skunk']
 ]) {
     test(`${id} ${material} bonus wall ${x} allows ammo-free climbing or its matching shot`, () => {
         const { level, player } = setup(id);
@@ -172,7 +172,7 @@ for (const [id, x, baseY, roofY, material, shot] of [
         player.keys = { arrowup: true };
         for (let frame = 0; frame < Math.ceil((baseY - roofY) / player.climbSpeed * 60) + 8; frame++) tick(level, player);
         assert.equal(player.y, roofY - player.height);
-        for (const wrong of ['gold', 'fireball', 'bomb', 'hookshot'].filter(s => s !== shot)) {
+        for (const wrong of ['skunk', 'fireball', 'bomb', 'hookshot'].filter(s => s !== shot)) {
             assert.equal(level.hitWall(wall, wrong).destroyed, false);
         }
         assert.equal(level.hitWall(wall, shot).destroyed, true);

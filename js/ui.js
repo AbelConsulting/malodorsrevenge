@@ -1460,20 +1460,24 @@ class UI {
             
             // Skunk ammo counter (below buff indicators)
             try {
-                if (player && player.golfAmmo > 0) {
+                const skunkAmmo = player && (player.skunkAmmo ?? player.golfAmmo);
+                if (player && skunkAmmo > 0) {
                     const ammoY = idolY + idolSize + (player.idolBonuses && (player.idolBonuses.speed > 0 || player.idolBonuses.damage > 0) ? 30 : 6);
                     const ammoIconSize = 18;
                     const ammoGap = 4;
                     const ammoX = idolX;
-                    const shotType = typeof player.getSelectedGolfShot === 'function' ? player.getSelectedGolfShot() : 'gold';
-                    const shotLabels = { gold: 'STUN', fireball: 'FIRE', hookshot: 'HOOK', bomb: 'BOMB' };
-                    const shotColors = { gold: '#FFD54A', fireball: '#FF5A1F', hookshot: '#D9E1E8', bomb: '#FF9B32' };
-                    const labelWidth = 48;
+                    const selectedShot = typeof player.getSelectedSkunkShot === 'function'
+                        ? player.getSelectedSkunkShot()
+                        : (typeof player.getSelectedGolfShot === 'function' ? player.getSelectedGolfShot() : 'skunk');
+                    const shotType = selectedShot === 'gold' ? 'skunk' : selectedShot;
+                    const shotLabels = { skunk: 'SKUNK', fireball: 'FIRE', hookshot: 'HOOK', bomb: 'BOMB' };
+                    const shotColors = { skunk: '#8FD344', fireball: '#FF5A1F', hookshot: '#D9E1E8', bomb: '#FF9B32' };
+                    const labelWidth = 54;
                     
                     ctx.save();
                     
                     // Draw background pill
-                    const ammoPillW = labelWidth + Math.min(player.golfAmmo, 9) * (ammoIconSize + ammoGap) + 8;
+                    const ammoPillW = labelWidth + Math.min(skunkAmmo, 9) * (ammoIconSize + ammoGap) + 8;
                     const ammoPillH = ammoIconSize + 6;
                     
                     ctx.fillStyle = 'rgba(18, 22, 24, 0.72)';
@@ -1499,44 +1503,39 @@ class UI {
                     ctx.fillStyle = shotColors[shotType] || '#FFFFFF';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillText(shotLabels[shotType] || 'STUN', ammoX + labelWidth / 2, ammoY + ammoPillH / 2);
+                    ctx.fillText(shotLabels[shotType] || 'SKUNK', ammoX + labelWidth / 2, ammoY + ammoPillH / 2);
                     
                     // Draw ammo icons
                     const maxDisplay = 9;
-                    const displayCount = Math.min(player.golfAmmo, maxDisplay);
+                    const displayCount = Math.min(skunkAmmo, maxDisplay);
                     
                     for (let i = 0; i < displayCount; i++) {
                         const ix = ammoX + labelWidth + i * (ammoIconSize + ammoGap);
                         const iy = ammoY + 3;
                         
-                        // Draw a tiny white golf ball icon
-                        const r = ammoIconSize * 0.42;
+                        // Draw a tiny green spray-cloud icon
+                        const r = ammoIconSize * 0.26;
                         const bx = ix + r + 1;
                         const by = iy + r + 1;
                         ctx.save();
-                        const miniBallGrad = ctx.createRadialGradient(bx - r * 0.35, by - r * 0.35, r * 0.1, bx, by, r);
-                        miniBallGrad.addColorStop(0, '#FFFFFF');
-                        miniBallGrad.addColorStop(0.7, '#F0F0F0');
-                        miniBallGrad.addColorStop(1, '#D0D0D0');
-                        ctx.fillStyle = miniBallGrad;
-                        ctx.strokeStyle = 'rgba(150, 150, 150, 0.8)';
+                        ctx.fillStyle = '#B9F275';
+                        ctx.strokeStyle = 'rgba(80, 130, 35, 0.9)';
                         ctx.lineWidth = 1;
                         ctx.beginPath();
-                        ctx.arc(bx, by, r, 0, Math.PI * 2);
+                        ctx.arc(bx - r * 0.7, by + r * 0.25, r * 0.78, 0, Math.PI * 2);
+                        ctx.arc(bx, by - r * 0.25, r, 0, Math.PI * 2);
+                        ctx.arc(bx + r * 0.75, by + r * 0.15, r * 0.72, 0, Math.PI * 2);
                         ctx.fill();
                         ctx.stroke();
-                        ctx.fillStyle = 'rgba(180, 180, 180, 0.6)';
-                        ctx.beginPath(); ctx.arc(bx - r * 0.3, by - r * 0.25, r * 0.16, 0, Math.PI * 2); ctx.fill();
-                        ctx.beginPath(); ctx.arc(bx + r * 0.25, by + r * 0.2, r * 0.16, 0, Math.PI * 2); ctx.fill();
                         ctx.restore();
                     }
                     
                     // If more than 9, show "+X" text
-                    if (player.golfAmmo > maxDisplay) {
+                    if (skunkAmmo > maxDisplay) {
                         ctx.font = 'bold 14px Arial';
                         ctx.fillStyle = '#40FF40';
                         ctx.textAlign = 'left';
-                        ctx.fillText(`+${player.golfAmmo - maxDisplay}`, ammoX + ammoPillW + 6, ammoY + ammoPillH / 2 - 7);
+                        ctx.fillText(`+${skunkAmmo - maxDisplay}`, ammoX + ammoPillW + 6, ammoY + ammoPillH / 2 - 7);
                     }
                     
                     ctx.restore();

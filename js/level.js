@@ -155,7 +155,7 @@ class Level {
      * Wall ammoRefill coordinates must match a skunkPowerups entry in the level data.
      */
     updateProgressionPickups(player, itemManager) {
-        if (player.golfAmmo > 0) return;
+        if ((player.skunkAmmo ?? player.golfAmmo) > 0) return;
         for (const wall of this.platforms) {
             if (wall.type !== 'wall' || !wall.ammoRefill) continue;
             const { x, y } = wall.ammoRefill;
@@ -394,9 +394,10 @@ class Level {
     hitWall(wall, shotType) {
         if (!wall || (wall.type !== 'wall' && !this.isShieldTile(wall))) return { destroyed: false, material: null };
         const material = this.getWallMaterial(wall);
+        const skunkShot = shotType === 'skunk' || shotType === 'gold';
         const destroysWall = material === 'shield' || (material === 'vine' && shotType === 'fireball') ||
             (material === 'rock' && shotType === 'bomb') ||
-            (material === 'shock' && shotType === 'gold');
+        (material === 'shock' && skunkShot);
         if (!destroysWall) return { destroyed: false, material };
 
         const wallIndex = this.platforms.indexOf(wall);

@@ -189,7 +189,7 @@ class Enemy {
         this.chainExplosionDepth = 0;   // How many chain explosions deep (for bonus scoring)
 
         // Skunk effect state
-        this.isGolfHit = false;
+        this.isSkunkHit = false;
         this.skunkTimer = 0;
         this.skunkDuration = 5.0; // 5 seconds of being disabled
         this.skunkParticles = [];
@@ -224,6 +224,14 @@ class Enemy {
         // Load sprites AFTER all fields are initialised so loadSprites()
         // can safely set this.currentAnimation without it being overwritten.
         this.loadSprites();
+    }
+
+    get isGolfHit() {
+        return this.isSkunkHit;
+    }
+
+    set isGolfHit(value) {
+        this.isSkunkHit = !!value;
     }
 
     /**
@@ -430,10 +438,10 @@ class Enemy {
         }
 
         // Update skunk effect
-        if (this.isGolfHit) {
+        if (this.isSkunkHit) {
             this.skunkTimer -= dt;
             if (this.skunkTimer <= 0) {
-                this.isGolfHit = false;
+                this.isSkunkHit = false;
                 this.skunkParticles = [];
             } else {
                 // Skunk spray disrupts kamikaze fuse/dash — forces early detonation
@@ -636,8 +644,8 @@ class Enemy {
             }
         }
 
-        // AI behavior (only if not stunned or golf-hit)
-        if (this.hitStunTimer <= 0 && !this.isGolfHit) {
+        // AI behavior (only if not stunned or skunked)
+        if (this.hitStunTimer <= 0 && !this.isSkunkHit) {
             const playerRect = (player && typeof player.getRect === 'function')
                 ? player.getRect()
                 : { x: player.x, y: player.y, width: player.width || 0, height: player.height || 0 };
@@ -723,7 +731,7 @@ class Enemy {
             if (this.isBossType() && this.thrownProjectiles && this.thrownProjectiles.length > 0) {
                 this._updateThrownProjectiles(dt, level);
             }
-        } // end if (!hitStunTimer && !isGolfHit)
+        } // end if (!hitStunTimer && !isSkunkHit)
 
         // Apply gravity
         this._applyGravityAndCollision(dt, level);
@@ -1782,7 +1790,7 @@ class Enemy {
         if (!this.bossEntranceDone) {
             this.bossEntranceTimer += dt;
             if (this.bossEntranceTimer >= 1.5) this.bossEntranceDone = true;
-        } else if (player && this.hitStunTimer <= 0 && !this.isGolfHit) {
+        } else if (player && this.hitStunTimer <= 0 && !this.isSkunkHit) {
             this.divotTimer -= dt;
             if (this.divotPhase === 'burrow') {
                 this.velocityX = this.divotDirection * (this.bossEnraged ? 260 : 210);
@@ -1838,7 +1846,7 @@ class Enemy {
         this.bossSpecialActive = !['wait', 'recovery'].includes(this.divotPhase);
         this._applyGravityAndCollision(dt, level);
         this.x = Utils.clamp(this.x, 0, level.width - this.width);
-        if (this.hitStunTimer <= 0 && !this.isGolfHit && (this.divotPhase === 'burrow' || this.divotPhase === 'sweep')) {
+        if (this.hitStunTimer <= 0 && !this.isSkunkHit && (this.divotPhase === 'burrow' || this.divotPhase === 'sweep')) {
             this.isAttacking = true;
             this.attackHitbox = this.divotPhase === 'burrow'
                 ? { x: this.x, y: this.y + this.height - 30, width: this.width, height: 30 }
@@ -2404,8 +2412,8 @@ class Enemy {
                 }
             }
         
-        // Draw golf-hit effect if active
-        if (this.isGolfHit) {
+        // Draw skunked effect if active
+        if (this.isSkunkHit) {
             // Draw skunk particles (bubbles)
             if (this.skunkParticles && this.skunkParticles.length > 0) {
                 ctx.save();

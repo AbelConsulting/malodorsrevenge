@@ -26,6 +26,9 @@ class TutorialHints {
             const raw = localStorage.getItem(this.STORAGE_KEY);
             if (raw) this._seen = JSON.parse(raw);
         } catch (e) { this._seen = {}; }
+        if (this._seen.golf_shot && !this._seen.skunk_shot) {
+            this._seen.skunk_shot = true;
+        }
 
         // Track whether the tutorial is permanently complete.
         // Once the player finishes the game or plays enough runs,
@@ -88,15 +91,15 @@ class TutorialHints {
                 touch: ['Tap 💥 for Kick!',
                         'Dash through attacks — invincible!']
             },
-            golf_shot: {
-                id: 'golf_shot',
+            skunk_shot: {
+                id: 'skunk_shot',
                 duration: 10,
-                kb:    ['Press C to fire • V changes shot!',
+                kb:    ['Press C to spray • V changes shot!',
                     'Hook anchors • Fire burns vines • Bomb breaks rock.',
-                    'Stun breaks shock walls.'],
-                touch: ['Tap ⛳ to fire • ability icon to change!',
+                    'Skunk spray stuns rivals and breaks shock walls.'],
+                touch: ['Tap 💨 to spray • ability icon to change!',
                     'Hook anchors • Fire burns vines • Bomb breaks rock.',
-                    'Stun breaks shock walls.']
+                    'Skunk spray stuns rivals and breaks shock walls.']
             },
             golden_idol: {
                 id: 'golden_idol',
@@ -212,6 +215,7 @@ class TutorialHints {
      */
     trigger(id) {
         if (this._done) return;
+        if (id === 'golf_shot') id = 'skunk_shot';
         const def = this.HINTS[id];
         if (!def) return;
         if (this._seen[id]) return;        // If a hint is already active, queue this one
@@ -489,7 +493,7 @@ class TutorialHints {
                 return { label: 'TIP', accent: '#FFB347', accentSoft: 'rgba(255, 179, 71, 0.20)', accentGlow: 'rgba(255, 179, 71, 0.40)' };
             case 'kick':
                 return { label: 'ABILITY', accent: '#B98BFF', accentSoft: 'rgba(185, 139, 255, 0.18)', accentGlow: 'rgba(185, 139, 255, 0.34)' };
-            case 'golf_shot':
+            case 'skunk_shot':
                 return { label: 'RANGED', accent: '#75F0A8', accentSoft: 'rgba(117, 240, 168, 0.18)', accentGlow: 'rgba(117, 240, 168, 0.34)' };
             case 'golden_idol':
                 return { label: 'LOOT', accent: '#FFD36A', accentSoft: 'rgba(255, 211, 106, 0.20)', accentGlow: 'rgba(255, 211, 106, 0.34)' };

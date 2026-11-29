@@ -1302,8 +1302,8 @@ class Game {
                 this.player.y = 596; // 660 - 64 (player height)
                 this.player.velocityX = 0;
                 this.player.velocityY = 0;
-                if (typeof this.player.setAvailableGolfShotTypes === 'function') {
-                    this.player.setAvailableGolfShotTypes(['gold']);
+                if (typeof this.player.setAvailableSkunkShotTypes === 'function') {
+                    this.player.setAvailableSkunkShotTypes(['skunk']);
                 }
             }
 
@@ -1363,7 +1363,7 @@ class Game {
             }
 
             const shotUnlocks = [
-                { wave: 1, type: 'gold', label: 'STUN' },
+                { wave: 1, type: 'skunk', label: 'SKUNK SHOT' },
                 { wave: 2, type: 'fireball', label: 'FIREBALL' },
                 { wave: 4, type: 'hookshot', label: 'HOOKSHOT' },
                 { wave: 5, type: 'bomb', label: 'BOMB' }
@@ -1372,8 +1372,8 @@ class Game {
                 .filter((unlock) => wave >= unlock.wave)
                 .map((unlock) => unlock.type);
             const unlockedShot = shotUnlocks.find((unlock) => unlock.wave === wave && unlock.wave > 1);
-            if (this.player && typeof this.player.setAvailableGolfShotTypes === 'function') {
-                this.player.setAvailableGolfShotTypes(availableShots);
+            if (this.player && typeof this.player.setAvailableSkunkShotTypes === 'function') {
+                this.player.setAvailableSkunkShotTypes(availableShots);
             }
 
             // Milestone banner text for landmark waves and shot unlocks
@@ -1399,7 +1399,7 @@ class Game {
                 }
             } catch (e) { __err('game', e); }
 
-            // Grant 2 Golf Shots at the start of every wave, capped to prevent hoarding.
+            // Grant 2 Skunk Shots at the start of every wave, capped to prevent hoarding.
             if (this.player) {
                 // Brief invulnerability window so the player isn't immediately
                 // swarmed the moment a wave kicks off.
@@ -1411,7 +1411,7 @@ class Game {
                 try {
                     this.damageNumbers.push(new FloatingText(
                         this.player.x + 32, this.player.y - 40,
-                        ammoGranted > 0 ? `+${ammoGranted} GOLF SHOTS` : 'GOLF AMMO FULL',
+                        ammoGranted > 0 ? `+${ammoGranted} SKUNK SHOTS` : 'SKUNK AMMO FULL',
                         { color: '#A8FF78', lifetime: 1.4, velocityY: -70, font: 'bold 16px Arial' }
                     ));
                 } catch (e) { __err('game', e); }
@@ -1475,7 +1475,7 @@ class Game {
                         try {
                             this.damageNumbers.push(new FloatingText(
                                 this.player.x + 32, this.player.y - 56,
-                                'CLEAN PAIRING  +1 GOLF SHOT',
+                                'CLEAN PAIRING  +1 SKUNK SHOT',
                                 { color: '#7DE7FF', lifetime: 1.8, velocityY: -55, font: 'bold 16px Arial' }
                             ));
                         } catch (e) { __err('game', e); }
@@ -2307,8 +2307,8 @@ class Game {
                 if (result && result.type === 'EXTRA_LIFE' && result.success && this.gameMode !== 'survival') {
                     this.lives = Math.min(this.lives + (result.lives || 1), 9);
                 } else if (result && result.type === 'SKUNK_POWERUP' && result.success) {
-                    // Tutorial hint for Golf Shot pickup
-                    if (this.tutorialHints) this.tutorialHints.trigger('golf_shot');
+                    // Tutorial hint for Skunk Shot pickup
+                    if (this.tutorialHints) this.tutorialHints.trigger('skunk_shot');
                 } else if (result && result.type === 'GOLDEN_IDOL' && result.success) {
                     // Tutorial hint for first golden idol
                     if (this.tutorialHints) this.tutorialHints.trigger('golden_idol');
@@ -2439,7 +2439,7 @@ class Game {
             }
         } catch (e) { __err('game', e); }
 
-        // Track skunk projectile fires (player decrements ammo in shootGolfProjectile)
+        // Track Skunk Shot fires (player decrements ammo when spraying)
         try {
             if (this.player && this.player._golfShotJustFired) {
                 this.gameStats.golfShotsFired = (this.gameStats.golfShotsFired || 0) + 1;
@@ -2790,7 +2790,7 @@ class Game {
                 // If projectile hit an enemy, create spray cloud and remove projectile
                 if (hitAnyEnemy) {
                     this.gameStats.golfShotsHit = (this.gameStats.golfShotsHit || 0) + 1;
-                    this.player.createGolfImpact(proj.x, proj.y, proj.shotType);
+                    this.player.createSkunkImpact(proj.x, proj.y, proj.shotType);
                     this.player.golfProjectiles.splice(i, 1);
                 }
             }
@@ -2816,13 +2816,13 @@ class Game {
                         spray.hitEnemies.add(enemy);
                         this.gameStats.enemiesHitByGolfShot = (this.gameStats.enemiesHitByGolfShot || 0) + 1;
 
-                        const shotType = spray.shotType || 'gold';
+                        const shotType = spray.shotType === 'gold' ? 'skunk' : (spray.shotType || 'skunk');
                         const directionFromPlayer = enemyCenterX >= this.player.x + this.player.width / 2 ? 1 : -1;
-                        let feedback = 'STUNNED!';
-                        let feedbackColor = '#FFD54A';
+                        let feedback = 'STINKED!';
+                        let feedbackColor = '#8FD344';
 
-                        if (shotType === 'gold') {
-                            enemy.isGolfHit = true;
+                        if (shotType === 'skunk') {
+                            enemy.isSkunkHit = true;
                             enemy.skunkTimer = enemy.skunkDuration;
                             enemy.skunkParticles = [];
                         } else if (shotType === 'fireball') {

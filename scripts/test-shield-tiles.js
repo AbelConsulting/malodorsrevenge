@@ -33,7 +33,7 @@ function setup(platforms = [shield]) {
 }
 
 for (const type of ['static', 'wall']) {
-    for (const shot of ['gold', 'fireball', 'bomb', 'hookshot']) {
+    for (const shot of ['skunk', 'fireball', 'bomb', 'hookshot']) {
         test(`${shot} breaks a ${type} shield and releases exactly one ball`, () => {
             const platforms = [{ ...shield, type }];
             if (shot === 'hookshot') platforms.push({ x: 650, y: 436, width: 48, height: 48, type: 'anchor' });
@@ -126,7 +126,7 @@ test('fast projectiles cannot tunnel through a shield', () => {
     player.golfProjectiles.push({
         x: 200, y: 460, width: 12, height: 12,
         velocityX: 10000, velocityY: 0, gravityScale: 0,
-        shotType: 'gold', age: 0, lifetime: 2
+        shotType: 'skunk', age: 0, lifetime: 2
     });
     player.updateProjectiles(0.02, level);
     assert.equal(level.platforms.length, 0);

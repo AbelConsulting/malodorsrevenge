@@ -76,10 +76,10 @@ try {
     { id: 'kick_master', name: 'Foot Wedge Pro', desc: 'Defeat 25 rivals with Kick', icon: '⚡', check: (stats) => statNumber(stats.kickKills) >= 25 },
     { id: 'kick_legend', name: 'Foot Wedge Legend', desc: 'Defeat 75 rivals with Kick', icon: '🏆', check: (stats) => statNumber(stats.kickKills) >= 75 },
 
-    // ── Golf Shot ──
-    { id: 'golf_shot_novice', name: 'Range Rookie', desc: 'Fire 5 Golf Shots in one round', icon: '⛳', check: (stats) => statNumber(stats.golfShotsFired) >= 5 },
-    { id: 'golf_shooter', name: 'Shot Shaper', desc: 'Hit 20 rivals with Golf Shots in one round', icon: '🏌️', check: (stats) => statNumber(stats.enemiesHitByGolfShot) >= 20 },
-    { id: 'golf_ace', name: 'Pin Seeker', desc: 'Hit 50 rivals with Golf Shots in one round', icon: '🏆', check: (stats) => statNumber(stats.enemiesHitByGolfShot) >= 50 },
+    // ── Skunk Shot ──
+    { id: 'golf_shot_novice', name: 'Stink Starter', desc: 'Fire 5 Skunk Shots in one round', icon: '💨', check: (stats) => statNumber(stats.golfShotsFired) >= 5 },
+    { id: 'golf_shooter', name: 'Skunk Specialist', desc: 'Skunk 20 rivals in one round', icon: '🦨', check: (stats) => statNumber(stats.enemiesHitByGolfShot) >= 20 },
+    { id: 'golf_ace', name: 'Stench Master', desc: 'Skunk 50 rivals in one round', icon: '🏆', check: (stats) => statNumber(stats.enemiesHitByGolfShot) >= 50 },
 
     // ── Aerial Combat ──
     { id: 'air_juggler', name: 'High Tee', desc: 'Defeat 5 rivals while airborne', icon: '🦅', check: (stats) => statNumber(stats.airKills) >= 5 },

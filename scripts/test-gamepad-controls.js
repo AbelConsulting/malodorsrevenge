@@ -174,7 +174,7 @@ test('XR right-controller jump, special attack, grip shot and trigger attack are
     }
 });
 
-test('Xbox B kicks while left trigger fires a golf shot', () => {
+test('Xbox B kicks while left trigger fires a Skunk Shot', () => {
     const { app, buttons, context } = setup();
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'player.js'), 'utf8');
     vm.runInContext(source + '\nglobalThis.Player = Player;', context);
@@ -187,8 +187,8 @@ test('Xbox B kicks while left trigger fires a golf shot', () => {
     const actions = [];
     player.attack = () => actions.push('attack');
     player.specialAttack = () => actions.push('special');
-    player.shootGolfProjectile = () => actions.push('golf');
-    player.cycleGolfShot = () => actions.push('cycle');
+    player.shootSkunkShot = () => actions.push('skunk');
+    player.cycleSkunkShot = () => actions.push('cycle');
     app._sendKeyEvent = (key, type) => player.handleInput(key, type === 'keydown');
 
     for (const index of [0, 1, 2, 3, 5, 6, 8]) {
@@ -200,7 +200,7 @@ test('Xbox B kicks while left trigger fires a golf shot', () => {
     }
     assert.equal(player.jumpBufferTimer, player.jumpBufferTime);
     assert.equal(player.jumpBufferCount, 1);
-    assert.deepEqual(actions, ['special', 'attack', 'attack', 'cycle', 'golf']);
+    assert.deepEqual(actions, ['special', 'attack', 'attack', 'cycle', 'skunk']);
 });
 
 test('packaged gamepad mapping matches the browser source', () => {

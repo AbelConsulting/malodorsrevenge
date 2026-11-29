@@ -77,7 +77,7 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
     kick_master:   'TODO_chip_savage_play_games_achievement_id',
     kick_legend:   'TODO_chip_savage_play_games_achievement_id',
 
-    // ── Golf Shot ──
+    // ── Skunk Shot ──
     golf_shot_novice: 'TODO_chip_savage_play_games_achievement_id',
     golf_shooter:     'TODO_chip_savage_play_games_achievement_id',
     golf_ace:         'TODO_chip_savage_play_games_achievement_id',

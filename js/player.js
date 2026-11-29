@@ -75,11 +75,11 @@ class Player {
         // Tune dash distance (speed * duration). With 4 frames @ 0.08s => 0.32s total.
         this.kickSpeed = 380;
 
-        // Golf Shot animation state (character-only, not projectile)
-        this.isGolfShooting = false;
-        const golfShotAnim = this.animations && this.animations.golf_shot;
-        this.golfShotDuration = golfShotAnim ? (golfShotAnim.frameCount * golfShotAnim.frameDuration) : 0.32;
-        this.golfShotTimer = 0;
+        // Skunk Shot animation state (character-only, not projectile)
+        this.isSkunkSpraying = false;
+        const skunkShotAnim = this.animations && this.animations.skunk_shot;
+        this.skunkShotDuration = skunkShotAnim ? (skunkShotAnim.frameCount * skunkShotAnim.frameDuration) : 0.32;
+        this.skunkShotTimer = 0;
 
         // Kick tuning: active damage window and hitbox size
         // Default: active on all frames except the first/last (windup/recovery)
@@ -118,13 +118,16 @@ class Player {
         this.damageBoost = null;
         
         // Skunk projectile system
-        this.golfAmmo = 0; // Number of Golf Shots available
+        this.golfAmmo = 0; // Legacy storage name for available Skunk Shots
         this.golfProjectiles = []; // Active skunk projectiles
         this.golfSprays = []; // Active spray clouds (AoE on impact)
-        this.golfCooldown = 0.5; // Cooldown between Golf Shots
+        this.golfCooldown = 0.5; // Cooldown between Skunk Shots
         this.golfCooldownTimer = 0;
-        this.golfShotTypes = ['gold', 'fireball', 'hookshot', 'bomb'];
-        this.availableGolfShotTypes = [...this.golfShotTypes];
+        this.skunkShotTypes = ['skunk', 'fireball', 'hookshot', 'bomb'];
+        this.golfShotTypes = this.skunkShotTypes;
+        this.availableSkunkShotTypes = [...this.skunkShotTypes];
+        this.availableGolfShotTypes = this.availableSkunkShotTypes;
+        this.selectedSkunkShotIndex = 0;
         this.selectedGolfShotIndex = 0;
         this.hookshotSwing = null;
         
@@ -149,13 +152,20 @@ class Player {
         this._attackDidHit = false;
     }
 
+    get skunkAmmo() {
+        return this.golfAmmo;
+    }
+
+    set skunkAmmo(value) {
+        this.golfAmmo = value;
+    }
+
     loadSprites() {
         const chip_idle = spriteLoader.getSprite('chip_idle');
         const chip_walk = spriteLoader.getSprite('chip_walk');
         const chip_jump = spriteLoader.getSprite('chip_jump');
         const chip_climb = spriteLoader.getSprite('chip_climb');
         const chip_attack = spriteLoader.getSprite('chip_attack');
-        const chip_golf_shot = spriteLoader.getSprite('chip_golf_shot');
         const chip_kick = spriteLoader.getSprite('chip_kick');
         const chip_hurt = spriteLoader.getSprite('chip_hurt');
         const chip_death = spriteLoader.getSprite('chip_death');
@@ -171,7 +181,7 @@ class Player {
                 jump: spriteLoader.createAnimation('chip_jump', 4, 0.12),
                 climb: spriteLoader.createAnimation('chip_climb', 4, 0.12),
                 attack: spriteLoader.createAnimation('chip_attack', 4, 0.08),
-                golf_shot: spriteLoader.createAnimation('chip_golf_shot', 4, 0.08),
+                skunk_shot: spriteLoader.createAnimation('chip_attack', 4, 0.08),
                 // Kick: 4 frames, snappy timing.
                 // Note: the current sheet is 256x64 (4x 64px frames) so we let
                 // SpriteLoader infer correct slicing.
@@ -186,7 +196,7 @@ class Player {
                 jump: new Animation(chip_jump, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 climb: new Animation(chip_climb, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 attack: new Animation(chip_attack, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                golf_shot: new Animation(chip_golf_shot, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 64, frameOffset: 0 }),
+                skunk_shot: new Animation(chip_attack, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 kick: new Animation(chip_kick, 4, 0.06, { frameWidth: 64, frameHeight: 64, frameStride: 64, frameOffset: 0 }),
                 hurt: new Animation(chip_hurt, 2, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 death: new Animation(chip_death, 4, 0.37, { frameWidth: 64, frameHeight: 64, frameStride: 65 })
@@ -225,9 +235,9 @@ class Player {
             } else if (k === 'keyz' || k === 'z') {
                 this.specialAttack();
             } else if (k === 'keyc' || k === 'c') {
-                this.shootGolfProjectile();
+                this.shootSkunkShot();
             } else if (k === 'keyv' || k === 'v') {
-                this.cycleGolfShot();
+                this.cycleSkunkShot();
             } else if (k === 'arrowdown' || k === 's' || k === 'keys') {
                 if (this.hookshotSwing) {
                     this.releaseHookshotSwing(false);
@@ -236,34 +246,138 @@ class Player {
         }
     }
 
+    getSelectedSkunkShot() {
+        const available = this.availableSkunkShotTypes || this.availableGolfShotTypes || ['skunk'];
+        const index = Number.isInteger(this.selectedSkunkShotIndex)
+            ? this.selectedSkunkShotIndex
+            : (this.selectedGolfShotIndex || 0);
+        const selected = available[index] || 'skunk';
+        return selected === 'gold' ? 'skunk' : selected;
+    }
+
     getSelectedGolfShot() {
-        return this.availableGolfShotTypes[this.selectedGolfShotIndex] || 'gold';
+        return this.getSelectedSkunkShot();
+    }
+
+    setAvailableSkunkShotTypes(requestedTypes) {
+        const normalizedTypes = (Array.isArray(requestedTypes) ? requestedTypes : ['skunk'])
+            .map((shotType) => shotType === 'gold' ? 'skunk' : shotType);
+        const currentShot = this.getSelectedSkunkShot();
+        const supportedTypes = (this.skunkShotTypes || this.golfShotTypes || ['skunk', 'fireball', 'hookshot', 'bomb'])
+            .map((shotType) => shotType === 'gold' ? 'skunk' : shotType);
+        const availableTypes = supportedTypes.filter((shotType) => normalizedTypes.includes(shotType));
+        this.availableSkunkShotTypes = availableTypes.length > 0 ? availableTypes : ['skunk'];
+        this.availableGolfShotTypes = this.availableSkunkShotTypes;
+        const currentIndex = this.availableSkunkShotTypes.indexOf(currentShot);
+        this.selectedSkunkShotIndex = currentIndex >= 0 ? currentIndex : 0;
+        this.selectedGolfShotIndex = currentIndex >= 0 ? currentIndex : 0;
+        return this.availableSkunkShotTypes;
     }
 
     setAvailableGolfShotTypes(shotTypes) {
-        const currentShot = this.getSelectedGolfShot();
-        const availableTypes = this.golfShotTypes.filter((shotType) => shotTypes.includes(shotType));
-        this.availableGolfShotTypes = availableTypes.length > 0 ? availableTypes : ['gold'];
-        const currentIndex = this.availableGolfShotTypes.indexOf(currentShot);
-        this.selectedGolfShotIndex = currentIndex >= 0 ? currentIndex : 0;
-        return this.availableGolfShotTypes;
+        return this.setAvailableSkunkShotTypes(shotTypes);
+    }
+
+    isSkunkShotAvailable(shotType) {
+        const normalizedType = shotType === 'gold' ? 'skunk' : shotType;
+        return (this.availableSkunkShotTypes || this.availableGolfShotTypes || []).includes(normalizedType);
     }
 
     isGolfShotAvailable(shotType) {
-        return this.availableGolfShotTypes.includes(shotType);
+        return this.isSkunkShotAvailable(shotType);
     }
 
-    selectGolfShot(shotType) {
-        const index = this.availableGolfShotTypes.indexOf(shotType);
+    selectSkunkShot(shotType) {
+        const normalizedType = shotType === 'gold' ? 'skunk' : shotType;
+        const available = this.availableSkunkShotTypes || this.availableGolfShotTypes || [];
+        const index = available.findIndex((type) => (type === 'gold' ? 'skunk' : type) === normalizedType);
         if (index < 0) return false;
+        this.selectedSkunkShotIndex = index;
         this.selectedGolfShotIndex = index;
         return true;
     }
 
+    selectGolfShot(shotType) {
+        return this.selectSkunkShot(shotType);
+    }
+
+    cycleSkunkShot(direction = 1) {
+        const available = this.availableSkunkShotTypes || this.availableGolfShotTypes || ['skunk'];
+        const count = available.length;
+        const currentIndex = Number.isInteger(this.selectedSkunkShotIndex)
+            ? this.selectedSkunkShotIndex
+            : (this.selectedGolfShotIndex || 0);
+        this.selectedSkunkShotIndex = (currentIndex + direction + count) % count;
+        this.selectedGolfShotIndex = this.selectedSkunkShotIndex;
+        return this.getSelectedSkunkShot();
+    }
+
     cycleGolfShot(direction = 1) {
-        const count = this.availableGolfShotTypes.length;
-        this.selectedGolfShotIndex = (this.selectedGolfShotIndex + direction + count) % count;
-        return this.getSelectedGolfShot();
+        return this.cycleSkunkShot(direction);
+    }
+
+    shootGolfProjectile() {
+        return this.shootSkunkShot();
+    }
+
+    shootSkunkShot() {
+        if (this.isClimbing) return;
+        if (this.golfAmmo > 0 && this.golfCooldownTimer <= 0 && this.hitStunTimer <= 0) {
+            const shotType = this.getSelectedSkunkShot();
+            const shotConfig = {
+                skunk: { speed: 500, lift: -12, gravityScale: 0.02, size: 52, lifetime: 0.85 },
+                fireball: { speed: 720, lift: -20, gravityScale: 0.04, size: 28, lifetime: 1.8 },
+                hookshot: { speed: 850, lift: 0, gravityScale: 0, size: 20, lifetime: 1.3 },
+                bomb: { speed: 470, lift: -250, gravityScale: 0.55, size: 30, lifetime: 2.5 }
+            }[shotType];
+            const hookTarget = shotType === 'hookshot' ? this.findHookshotTarget(this.level) : null;
+            if (shotType === 'hookshot' && !hookTarget) return;
+            this.golfAmmo--;
+            this.golfCooldownTimer = this.golfCooldown;
+            this._golfShotJustFired = true;
+            this._skunkShotJustFired = true;
+
+            this.isSkunkSpraying = true;
+            this.skunkShotTimer = this.skunkShotDuration || this.golfShotDuration || 0.32;
+            if (this.animations && this.animations.skunk_shot) {
+                this.animations.skunk_shot.reset();
+            }
+
+            const launchX = this.x + (this.facingRight ? this.width : 0);
+            const launchY = this.y + this.height / 2;
+            let velocityX = (this.facingRight ? shotConfig.speed : -shotConfig.speed);
+            let velocityY = shotConfig.lift;
+            if (hookTarget) {
+                const targetX = hookTarget.x + hookTarget.width / 2;
+                const targetY = hookTarget.y + hookTarget.height / 2;
+                const dx = targetX - launchX;
+                const dy = targetY - launchY;
+                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+                velocityX = dx / distance * shotConfig.speed;
+                velocityY = dy / distance * shotConfig.speed;
+            }
+
+            const projectile = {
+                x: launchX,
+                y: launchY,
+                width: shotConfig.size,
+                height: shotConfig.size,
+                velocityX,
+                velocityY,
+                facingRight: this.facingRight,
+                shotType,
+                targetAnchor: hookTarget,
+                gravityScale: shotConfig.gravityScale,
+                lifetime: shotConfig.lifetime,
+                age: 0
+            };
+
+            this.golfProjectiles.push(projectile);
+
+            if (this.audioManager) {
+                this.audioManager.playSound('skunk_shot', { volume: 0.7, rate: 1.1 });
+            }
+        }
     }
 
     jump() {
@@ -381,67 +495,6 @@ class Player {
         }
 
         return bestTarget;
-    }
-
-    shootGolfProjectile() {
-        if (this.isClimbing) return;
-        // Check if player has skunk ammo and cooldown is ready
-        if (this.golfAmmo > 0 && this.golfCooldownTimer <= 0 && this.hitStunTimer <= 0) {
-            const shotType = this.getSelectedGolfShot();
-            const shotConfig = {
-                gold: { speed: 600, lift: -50, gravityScale: 0.15, size: 24, lifetime: 2.0 },
-                fireball: { speed: 720, lift: -20, gravityScale: 0.04, size: 28, lifetime: 1.8 },
-                hookshot: { speed: 850, lift: 0, gravityScale: 0, size: 20, lifetime: 1.3 },
-                bomb: { speed: 470, lift: -250, gravityScale: 0.55, size: 30, lifetime: 2.5 }
-            }[shotType];
-            const hookTarget = shotType === 'hookshot' ? this.findHookshotTarget(this.level) : null;
-            if (shotType === 'hookshot' && !hookTarget) return;
-            this.golfAmmo--;
-            this.golfCooldownTimer = this.golfCooldown;
-            this._golfShotJustFired = true; // Flag for gameStats tracking
-
-            this.isGolfShooting = true;
-            this.golfShotTimer = this.golfShotDuration;
-            if (this.animations.golf_shot) {
-                this.animations.golf_shot.reset();
-            }
-            
-            const launchX = this.x + (this.facingRight ? this.width : 0);
-            const launchY = this.y + this.height / 2;
-            let velocityX = (this.facingRight ? shotConfig.speed : -shotConfig.speed);
-            let velocityY = shotConfig.lift;
-            if (hookTarget) {
-                const targetX = hookTarget.x + hookTarget.width / 2;
-                const targetY = hookTarget.y + hookTarget.height / 2;
-                const dx = targetX - launchX;
-                const dy = targetY - launchY;
-                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
-                velocityX = dx / distance * shotConfig.speed;
-                velocityY = dy / distance * shotConfig.speed;
-            }
-
-            const projectile = {
-                x: launchX,
-                y: launchY,
-                width: shotConfig.size,
-                height: shotConfig.size,
-                velocityX,
-                velocityY,
-                facingRight: this.facingRight,
-                shotType,
-                targetAnchor: hookTarget,
-                gravityScale: shotConfig.gravityScale,
-                lifetime: shotConfig.lifetime,
-                age: 0
-            };
-            
-            this.golfProjectiles.push(projectile);
-            
-            // Play Golf Shot sound
-            if (this.audioManager) {
-                this.audioManager.playSound('golf_shot', { volume: 0.7, rate: 1.1 });
-            }
-        }
     }
 
     specialAttack() {
@@ -596,7 +649,7 @@ class Player {
                     }
                     const impactX = (wallBreakResult && wallBreakResult.destroyed && typeof wallBreakResult.x === 'number') ? wallBreakResult.x : proj.x;
                     const impactY = (wallBreakResult && wallBreakResult.destroyed && typeof wallBreakResult.y === 'number') ? wallBreakResult.y : proj.y;
-                    this.createGolfImpact(impactX, impactY, proj.shotType, {
+                    this.createSkunkImpact(impactX, impactY, proj.shotType, {
                         isWallBreak: !!(wallBreakResult && wallBreakResult.destroyed),
                         wallMaterial: wallBreakResult ? wallBreakResult.material : null
                     });
@@ -650,11 +703,12 @@ class Player {
         }
     }
     
-    createGolfImpact(x, y, shotType = 'gold', opts = null) {
+    createSkunkImpact(x, y, shotType = 'skunk', opts = null) {
+        if (shotType === 'gold') shotType = 'skunk';
         const isWallBreak = !!(opts && opts.isWallBreak);
         const wallMaterial = (opts && typeof opts.wallMaterial === 'string') ? opts.wallMaterial : null;
         const impactConfig = {
-            gold: { radius: 100, duration: 0.8, colors: ['#FFD54A', '#FFF4B0'] },
+            skunk: { radius: 140, duration: 1.15, colors: ['#8FD344', '#D9FF8A'] },
             fireball: { radius: 90, duration: 0.65, colors: ['#FF3B18', '#FFB11B'] },
             hookshot: { radius: 45, duration: 0.45, colors: ['#B8C4CE', '#F4F7FA'] },
             bomb: { radius: 145, duration: 0.75, colors: ['#FF7A18', '#3A3131'] }
@@ -662,7 +716,7 @@ class Player {
         const wallPalette = {
             vine: ['#97D76A', '#D8F4A5', '#5A7E46'],
             rock: ['#B8AFA1', '#EBE2D2', '#5A4D44'],
-            shock: ['#4169D8', '#FFD54A', '#233B96'],
+            shock: ['#4169D8', '#8FD344', '#233B96'],
             shield: ['#4169D8', '#FFD54A', '#F58BDC'],
             solid: ['#D3C5AF', '#F5E5CB', '#6A5B49']
         }[wallMaterial || 'solid'] || ['#D3C5AF', '#F5E5CB', '#6A5B49'];
@@ -686,7 +740,7 @@ class Player {
         };
         
         // Create spray particles
-        const particleCount = 25;
+        const particleCount = shotType === 'skunk' ? 38 : 25;
         for (let i = 0; i < particleCount; i++) {
             const angle = (Math.PI * 2 * i) / particleCount + Math.random() * 0.3;
             const speed = 60 + Math.random() * 120;
@@ -727,8 +781,12 @@ class Player {
         
         // Play spray impact sound
         if (this.audioManager) {
-            this.audioManager.playSound('golf_shot', { volume: 0.5, rate: 0.8 });
+            this.audioManager.playSound('skunk_shot', { volume: 0.55, rate: 0.9 });
         }
+    }
+
+    createGolfImpact(x, y, shotType = 'gold', opts = null) {
+        return this.createSkunkImpact(x, y, shotType, opts);
     }
 
     takeDamage(damage, source = null) {
@@ -835,17 +893,17 @@ class Player {
         // during transitions) so the player doesn't auto-run on respawn.
         this.isAttacking = false;
         this.isKicking = false;
-        this.isGolfShooting = false;
-        this.golfShotTimer = 0;
+        this.isSkunkSpraying = false;
+        this.skunkShotTimer = 0;
         this.attackTimer = 0;
         this.attackCooldownTimer = 0;
-        // Golf Shot ammo: clear leftover ammo from the previous run and
+        // Skunk Shot ammo: clear leftover ammo from the previous run and
         // grant one starting charge so every fresh game begins with one
-        // available Golf Shot. (reset() is only called on new-game start,
+        // available Skunk Shot. (reset() is only called on new-game start,
         // not on mid-run respawn, so collected ammo is not wiped between
         // life losses.)
         this.golfAmmo = 1;
-        this.setAvailableGolfShotTypes(this.golfShotTypes);
+        this.setAvailableSkunkShotTypes(this.skunkShotTypes);
         this.golfCooldownTimer = 0;
         this.hookshotSwing = null;
         try { this.hitEnemies && this.hitEnemies.clear && this.hitEnemies.clear(); } catch (e) { __err('player', e); }
@@ -1230,11 +1288,11 @@ class Player {
             this.golfCooldownTimer -= dt;
         }
 
-        if (this.golfShotTimer > 0) {
-            this.golfShotTimer -= dt;
-            if (this.golfShotTimer <= 0) {
-                this.golfShotTimer = 0;
-                this.isGolfShooting = false;
+        if (this.skunkShotTimer > 0) {
+            this.skunkShotTimer -= dt;
+            if (this.skunkShotTimer <= 0) {
+                this.skunkShotTimer = 0;
+                this.isSkunkSpraying = false;
             }
         }
 
@@ -1259,8 +1317,8 @@ class Player {
             newState = "hurt";
         } else if (this.isClimbing) {
             newState = "climb";
-        } else if (this.isGolfShooting && this.golfShotTimer > 0) {
-            newState = "golf_shot";
+        } else if (this.isSkunkSpraying && this.skunkShotTimer > 0) {
+            newState = "skunk_shot";
         } else if (this.isKicking) {
             newState = "kick";
         } else if (this.isAttacking) {
@@ -1528,11 +1586,11 @@ class Player {
             // Draw expanding spray cloud area
             const alpha = 1 - (spray.age / spray.duration);
             const cloudColors = {
-                gold: [`rgba(255, 213, 74, ${alpha * 0.35})`, 'rgba(255, 213, 74, 0)'],
+                skunk: [`rgba(125, 205, 55, ${alpha * 0.48})`, 'rgba(125, 205, 55, 0)'],
                 fireball: [`rgba(255, 70, 20, ${alpha * 0.42})`, 'rgba(255, 40, 0, 0)'],
                 hookshot: [`rgba(190, 205, 215, ${alpha * 0.3})`, 'rgba(190, 205, 215, 0)'],
                 bomb: [`rgba(255, 130, 20, ${alpha * 0.48})`, 'rgba(40, 30, 30, 0)']
-            }[spray.shotType] || [`rgba(255, 255, 255, ${alpha * 0.3})`, 'rgba(230, 230, 230, 0)'];
+            }[spray.shotType === 'gold' ? 'skunk' : spray.shotType] || [`rgba(255, 255, 255, ${alpha * 0.3})`, 'rgba(230, 230, 230, 0)'];
             const cloudGrad = ctx.createRadialGradient(screenX, screenY, 0, screenX, screenY, spray.radius);
             cloudGrad.addColorStop(0, cloudColors[0]);
             cloudGrad.addColorStop(1, cloudColors[1]);
@@ -1632,32 +1690,55 @@ class Player {
                 ctx.restore();
                 continue;
             }
+
+            if (proj.shotType === 'skunk' || proj.shotType === 'gold') {
+                ctx.save();
+                ctx.translate(screenX, screenY);
+                ctx.rotate(Math.atan2(proj.velocityY, proj.velocityX));
+                const halfWidth = proj.width * 0.55;
+                const halfHeight = proj.height * 0.42;
+                const sprayGrad = ctx.createLinearGradient(-halfWidth, 0, halfWidth, 0);
+                sprayGrad.addColorStop(0, 'rgba(105, 165, 42, 0.25)');
+                sprayGrad.addColorStop(0.55, 'rgba(143, 211, 68, 0.78)');
+                sprayGrad.addColorStop(1, 'rgba(221, 255, 138, 0.2)');
+                ctx.fillStyle = sprayGrad;
+                ctx.beginPath();
+                ctx.moveTo(-halfWidth, -halfHeight * 0.35);
+                ctx.quadraticCurveTo(0, -halfHeight * 1.15, halfWidth, -halfHeight * 0.2);
+                ctx.quadraticCurveTo(halfWidth * 0.8, 0, halfWidth, halfHeight * 0.2);
+                ctx.quadraticCurveTo(0, halfHeight * 1.15, -halfWidth, halfHeight * 0.35);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.globalAlpha = 0.8;
+                ctx.fillStyle = '#C9F27A';
+                for (const [px, py, radius] of [[-5, -4, 7], [8, 2, 9], [19, -2, 6]]) {
+                    ctx.beginPath();
+                    ctx.arc(px, py, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+                continue;
+            }
             
             ctx.save();
             ctx.translate(screenX, screenY);
+            ctx.rotate(Math.atan2(proj.velocityY, proj.velocityX));
             const shotColors = {
-                gold: ['#FFF8C6', '#E4A900'],
                 fireball: ['#FFF2A0', '#F02B12'],
-                hookshot: ['#F4F7FA', '#788691'],
                 bomb: ['#656565', '#171717']
             }[proj.shotType] || ['#FFFFFF', '#D8D8D8'];
             
             // Draw motion trail
             const trailLength = 3;
-            const velocityMag = Math.sqrt(proj.velocityX * proj.velocityX + proj.velocityY * proj.velocityY);
-            const normalizedVelX = proj.velocityX / velocityMag;
-            const normalizedVelY = proj.velocityY / velocityMag;
-            
             for (let j = 1; j <= trailLength; j++) {
                 const trailAlpha = (trailLength - j) / trailLength * 0.3;
-                const trailX = -normalizedVelX * j * 8;
-                const trailY = -normalizedVelY * j * 8;
                 const trailSize = proj.width * (1 - j / trailLength * 0.5);
                 
                 ctx.globalAlpha = trailAlpha;
                 ctx.fillStyle = shotColors[0];
                 ctx.beginPath();
-                ctx.arc(trailX, trailY, trailSize / 2, 0, Math.PI * 2);
+                ctx.arc(-j * 8, 0, trailSize / 2, 0, Math.PI * 2);
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
@@ -1671,25 +1752,43 @@ class Player {
             ctx.beginPath();
             ctx.arc(0, 0, proj.width * 1.2, 0, Math.PI * 2);
             ctx.fill();
-            
-            // Draw a white golf ball projectile with a couple of dimples
-            const ballR = proj.width / 2;
-            const ballShade = ctx.createRadialGradient(-ballR * 0.35, -ballR * 0.35, ballR * 0.1, 0, 0, ballR);
-            ballShade.addColorStop(0, shotColors[0]);
-            ballShade.addColorStop(1, shotColors[1]);
-            ctx.fillStyle = ballShade;
-            ctx.strokeStyle = 'rgba(160, 160, 160, 0.8)';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(0, 0, ballR, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
 
-            ctx.fillStyle = 'rgba(180, 180, 180, 0.55)';
-            const dimples = [[0, -ballR * 0.4], [ballR * 0.4, ballR * 0.15], [-ballR * 0.4, ballR * 0.15]];
-            for (const [dx, dy] of dimples) {
+            if (proj.shotType === 'fireball') {
+                const flameRadius = proj.width * 0.55;
+                const flameGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, flameRadius);
+                flameGrad.addColorStop(0, '#FFF7B0');
+                flameGrad.addColorStop(0.45, '#FF9A1F');
+                flameGrad.addColorStop(1, '#E63212');
+                ctx.fillStyle = flameGrad;
                 ctx.beginPath();
-                ctx.arc(dx, dy, ballR * 0.14, 0, Math.PI * 2);
+                ctx.moveTo(-flameRadius * 0.72, flameRadius * 0.45);
+                ctx.quadraticCurveTo(-flameRadius, -flameRadius * 0.3, 0, -flameRadius * 1.2);
+                ctx.quadraticCurveTo(flameRadius * 0.1, -flameRadius * 0.45, flameRadius * 0.76, -flameRadius * 0.32);
+                ctx.quadraticCurveTo(flameRadius * 1.2, flameRadius * 0.55, flameRadius * 0.25, flameRadius * 0.8);
+                ctx.quadraticCurveTo(-flameRadius * 0.35, flameRadius, -flameRadius * 0.72, flameRadius * 0.45);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                const bombRadius = proj.width * 0.42;
+                const bombShade = ctx.createRadialGradient(-bombRadius * 0.35, -bombRadius * 0.35, bombRadius * 0.1, 0, 0, bombRadius);
+                bombShade.addColorStop(0, '#A8A8A8');
+                bombShade.addColorStop(1, '#252525');
+                ctx.fillStyle = bombShade;
+                ctx.strokeStyle = '#101010';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, bombRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.strokeStyle = '#D5B46A';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, -bombRadius * 0.9);
+                ctx.lineTo(bombRadius * 0.18, -bombRadius * 1.35);
+                ctx.stroke();
+                ctx.fillStyle = '#FFD166';
+                ctx.beginPath();
+                ctx.arc(bombRadius * 0.18, -bombRadius * 1.35, 3, 0, Math.PI * 2);
                 ctx.fill();
             }
             

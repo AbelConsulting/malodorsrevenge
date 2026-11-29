@@ -45,7 +45,7 @@ test('level one has one fireball-only passage with solid upper and lower bypass 
     for (let y = -400; y < level.height + 120; y += 8) {
         assert.ok(level.getWallAt({ x: gate.x, y, width: 64, height: 64 }), `Unblocked bypass at y=${y}`);
     }
-    for (const shot of ['gold', 'bomb', 'hookshot']) {
+    for (const shot of ['skunk', 'bomb', 'hookshot']) {
         assert.equal(level.hitWall(gate, shot).destroyed, false);
     }
     assert.equal(player.findHookshotTarget(level), null);
@@ -401,7 +401,7 @@ test('the post-gate speed reward requires opening the fire passage before collec
 });
 
 for (const [wallX, shot, startX, startY, alcoveX, alcoveY] of [
-    [2770, 'gold', 2700, 300, 2728, 190],
+    [2770, 'skunk', 2700, 300, 2728, 190],
     [4800, 'fireball', 4660, 320, 4758, 320],
     [10690, 'bomb', 10610, 320, 10648, 320],
     [12440, 'fireball', 12370, 340, 12398, 240]
