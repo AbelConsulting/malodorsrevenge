@@ -202,8 +202,8 @@ test('shield art is drawn as one scaled sprite in both direct and cached renderi
 
 test('shield sprite is preloaded and packaged', () => {
     const loader = fs.readFileSync(path.join(root, 'js', 'spriteLoader.js'), 'utf8');
-    assert.ok(loader.includes("['shield_tile', 'assets/sprites/backgrounds/tiles/shield_tile.png']"));
-    const asset = path.join('assets', 'sprites', 'backgrounds', 'tiles', 'shield_tile.png');
+    assert.ok(loader.includes("['shield_tile', 'assets/sprites/backgrounds/tiles/tiles/shield_tile.png']"));
+    const asset = path.join('assets', 'sprites', 'backgrounds', 'tiles', 'tiles', 'shield_tile.png');
     assert.deepEqual(fs.readFileSync(path.join(root, asset)), fs.readFileSync(path.join(root, 'www', asset)));
     for (const name of ['game', 'level', 'levelData', 'player', 'itemManager', 'spriteLoader', 'levelEditor', 'tutorialHints']) {
         assert.equal(fs.readFileSync(path.join(root, 'js', `${name}.js`), 'utf8'),
@@ -368,6 +368,68 @@ test('mandatory gate ammo can be released with a real melee attack, collected, a
         player.updateProjectiles(1 / 60, level);
     }
     assert.equal(level.platforms.includes(gate), false);
+    player.keys = { arrowright: true };
+    for (let frame = 0; frame < 120 && player.x <= gate.x + gate.width; frame++) {
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+    }
+    assert.ok(player.x > gate.x + gate.width);
+    assert.equal(player.onGround, true);
+    assert.equal(player.y + player.height, 480);
+});
+
+test('canopy hookshot crossing reaches and collects the shielded damage boost', () => {
+    const { level, player, items, game, stage } = setup();
+    level.loadLevel(stage);
+    const tile = level.platforms.find(p => p.sourceX === 5960 && p.sourceY === 230);
+    const landing = level.platforms.find(p => p.type === 'static' && p.x === 5900 && p.y === 270);
+    Object.assign(player, { x: 5650, y: 250 - player.height, onGround: true, facingRight: true, golfAmmo: 1 });
+    player.selectSkunkShot('hookshot');
+    player.jump();
+    for (let frame = 0; frame < 20; frame++) {
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+    }
+    assert.equal(player.findHookshotTarget(level).x, 5800);
+    player.shootSkunkShot();
+    for (let frame = 0; frame < 90 && !player.hookshotSwing; frame++) {
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+    }
+    assert.ok(player.hookshotSwing);
+    let released = false;
+    for (let frame = 0; frame < 240; frame++) {
+        player.keys = { arrowright: true };
+        if (!released && player.hookshotSwing && player.x > 5660) {
+            player.releaseHookshotSwing(true);
+            released = true;
+        }
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+        if (released && player.onGround && player._groundPlatform === landing) break;
+    }
+    assert.equal(player._groundPlatform, landing);
+    player.keys = {};
+    player.facingRight = false;
+    player.attack();
+    for (let frame = 0; frame < 60 && !items.items.length; frame++) {
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+        game.updateShieldTiles();
+    }
+    assert.ok(!level.platforms.includes(tile));
+    const pickup = items.items.find(item => item.sourceX === 5960 && item.sourceY === 230);
+    assert.ok(pickup);
+    items.update(0.45);
+    player.keys = { arrowleft: true };
+    let collected = false;
+    for (let frame = 0; frame < 60 && !collected; frame++) {
+        level.update(1 / 60);
+        player.update(1 / 60, level);
+        items.update(1 / 60);
+        collected = items.checkPlayerCollision(player).includes(pickup);
+    }
+    assert.ok(collected, 'The reward must be collectible from its landing');
 });
 
 test('editor enables shields for static platforms and non-solid walls but protects special geometry', () => {

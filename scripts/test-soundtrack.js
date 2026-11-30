@@ -19,21 +19,45 @@ function readWavInfo(file) {
     const data = fs.readFileSync(file);
     assert.equal(data.toString('ascii', 0, 4), 'RIFF');
     assert.equal(data.toString('ascii', 8, 12), 'WAVE');
-    assert.equal(data.readUInt16LE(22), 1, 'expected mono output');
-    assert.equal(data.readUInt32LE(24), 22050, 'expected 22.05 kHz output');
-    assert.equal(data.readUInt16LE(34), 16, 'expected 16-bit PCM');
-    const dataChunk = data.indexOf('data', 12, 'ascii');
-    assert.ok(dataChunk >= 0, 'WAV data chunk must exist');
-    const dataStart = dataChunk + 8;
-    const dataLength = data.readUInt32LE(dataChunk + 4);
+    let format;
+    let audio;
+    for (let offset = 12; offset + 8 <= data.length;) {
+        const id = data.toString('ascii', offset, offset + 4);
+        const length = data.readUInt32LE(offset + 4);
+        const start = offset + 8;
+        assert.ok(start + length <= data.length, `truncated ${id} chunk`);
+        if (id === 'fmt ') {
+            assert.ok(length >= 16, 'WAV format chunk is too short');
+            format = {
+                encoding: data.readUInt16LE(start),
+                channels: data.readUInt16LE(start + 2),
+                sampleRate: data.readUInt32LE(start + 4),
+                blockAlign: data.readUInt16LE(start + 12),
+                bits: data.readUInt16LE(start + 14)
+            };
+        } else if (id === 'data') {
+            audio = { start, length };
+        }
+        offset = start + length + (length % 2);
+    }
+    assert.ok(format, 'WAV format chunk must exist');
+    assert.ok(audio, 'WAV data chunk must exist');
+    assert.equal(format.encoding, 1, 'expected PCM output');
+    assert.ok(format.channels === 1 || format.channels === 2, 'expected mono or stereo output');
+    assert.ok(format.sampleRate > 0, 'sample rate must be positive');
+    assert.equal(format.bits, 16, 'expected 16-bit PCM');
+    assert.equal(format.blockAlign, format.channels * 2, 'invalid PCM frame size');
+    assert.ok(audio.length >= format.blockAlign && audio.length % format.blockAlign === 0, 'invalid PCM data length');
     let peak = 0;
-    for (let offset = dataStart; offset < dataStart + dataLength; offset += 2) {
+    for (let offset = audio.start; offset < audio.start + audio.length; offset += 2) {
         peak = Math.max(peak, Math.abs(data.readInt16LE(offset)));
     }
-    const samples = dataLength / 2;
-    const first = data.readInt16LE(dataStart);
-    const last = data.readInt16LE(dataStart + dataLength - 2);
-    return { duration: samples / 22050, peak, boundaryJump: Math.abs(first - last) };
+    const boundaryJumps = Array.from({ length: format.channels }, (_, channel) => {
+        const first = data.readInt16LE(audio.start + channel * 2);
+        const last = data.readInt16LE(audio.start + audio.length - format.blockAlign + channel * 2);
+        return Math.abs(first - last);
+    });
+    return { duration: audio.length / format.blockAlign / format.sampleRate, peak, boundaryJumps };
 }
 
 test('all configured music has loop-ready WAV and OGG assets', () => {
@@ -47,7 +71,9 @@ test('all configured music has loop-ready WAV and OGG assets', () => {
         const info = readWavInfo(wav);
         assert.ok(info.duration >= 19.8, `${track}.wav is unexpectedly short (${info.duration}s)`);
         assert.ok(info.peak > 1000, `${track}.wav appears silent`);
-        assert.ok(info.boundaryJump < 5000, `${track}.wav loop boundary may click (${info.boundaryJump})`);
+        for (const [channel, jump] of info.boundaryJumps.entries()) {
+            assert.ok(jump < 5000, `${track}.wav channel ${channel + 1} loop boundary may click (${jump})`);
+        }
     }
 });
 

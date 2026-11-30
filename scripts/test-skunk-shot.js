@@ -38,6 +38,23 @@ function makePlayer(Player, shotTypes = ['skunk', 'fireball', 'hookshot', 'bomb'
     return { player, sounds };
 }
 
+test('Skunk Shot uses its dedicated player sprite sheet', () => {
+    const root = path.join(__dirname, '..', 'js');
+    const context = vm.createContext({ console, __err() {} });
+    for (const name of ['spriteLoader', 'player']) {
+        vm.runInContext(fs.readFileSync(path.join(root, `${name}.js`), 'utf8'), context);
+    }
+    vm.runInContext(`
+        spriteLoader.sprites.chip_attack = { width: 256, height: 64 };
+        spriteLoader.sprites.chip_skunk_shot = { width: 256, height: 64 };
+        globalThis.player = Object.create(Player.prototype);
+        player.loadSprites();
+        globalThis.loader = spriteLoader;
+    `, context);
+    assert.equal(context.player.animations.skunk_shot.spriteSheet, context.loader.getSprite('chip_skunk_shot'));
+    assert.notEqual(context.player.animations.skunk_shot.spriteSheet, context.player.animations.attack.spriteSheet);
+});
+
 test('Skunk Shot fires a short-range spray puff and consumes one charge', () => {
     const Player = loadPlayer();
     const { player, sounds } = makePlayer(Player);

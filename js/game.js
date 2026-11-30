@@ -1362,12 +1362,7 @@ class Game {
                 this.enemyManager.forceChase           = true; // enemies always seek player in survival
             }
 
-            const shotUnlocks = [
-                { wave: 1, type: 'skunk', label: 'SKUNK SHOT' },
-                { wave: 2, type: 'fireball', label: 'FIREBALL' },
-                { wave: 4, type: 'hookshot', label: 'HOOKSHOT' },
-                { wave: 5, type: 'bomb', label: 'BOMB' }
-            ];
+            const shotUnlocks = Config.SURVIVAL_SHOT_UNLOCKS;
             const availableShots = shotUnlocks
                 .filter((unlock) => wave >= unlock.wave)
                 .map((unlock) => unlock.type);

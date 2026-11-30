@@ -18,9 +18,6 @@ function setup() {
             for (const state of ['idle', 'walk', 'attack', 'attack1', 'hurt']) {
                 spriteLoader.sprites[prefix + '_' + state] = { width: 512, height: 128 };
             }
-            delete spriteLoader.sprites.boss2_walk;
-            spriteLoader.sprites.boss2_run = { width: 512, height: 128 };
-            spriteLoader.sprites.boss2_jump = { width: 512, height: 128 };
         }
         spriteLoader._ready = true;
         globalThis.stage = LEVEL_CONFIGS.find(s => s.id === 'level_2_boss');
@@ -63,10 +60,9 @@ test('Greenskeeper uses boss2 artwork, level three uses original artwork, and ba
         globalThis.basic = new Enemy(0, 0);
     `, context);
     assert.equal(context.first.bossName, 'THE GREENSKEEPER');
-    for (const state of ['idle', 'attack', 'hurt', 'jump']) {
+    for (const state of ['idle', 'walk', 'attack', 'hurt']) {
         assert.equal(context.first.animations[state].spriteSheet, context.loader.getSprite(`boss2_${state}`));
     }
-    assert.equal(context.first.animations.walk.spriteSheet, context.loader.getSprite('boss2_run'));
     for (const key of ['enemyType', 'health', 'maxHealth', 'speed', 'attackDamage', 'attackRange', 'attackWindup', 'attackCooldown', 'bossAbility', 'x', 'y']) {
         assert.equal(context.first[key], context.original[key], key);
     }
@@ -79,7 +75,7 @@ test('Greenskeeper uses boss2 artwork, level three uses original artwork, and ba
     assert.equal(context.boss.animations.attack.spriteSheet, context.loader.getSprite('boss1_attack'));
 });
 
-test('Greenskeeper uses jump/run states while retaining attack and hurt priority', () => {
+test('Greenskeeper uses available walk art while retaining attack and hurt priority', () => {
     const context = setup();
     vm.runInContext(`
         globalThis.first = new EnemyManager().spawnBoss(LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss);
@@ -88,7 +84,7 @@ test('Greenskeeper uses jump/run states while retaining attack and hurt priority
     first.velocityY = -100;
     first.velocityX = 100;
     first.updateAnimation(0.016);
-    assert.equal(first.currentAnimation, first.animations.jump);
+    assert.equal(first.currentAnimation, first.animations.walk);
     first.isAttacking = true;
     first.updateAnimation(0.016);
     assert.equal(first.currentAnimation, first.animations.attack);
@@ -104,7 +100,7 @@ test('Greenskeeper uses jump/run states while retaining attack and hurt priority
     first.updateAnimation(0.016);
     assert.equal(first.currentAnimation, first.animations.idle);
     first.loadSprites();
-    assert.equal(first.animations.walk.spriteSheet, context.loader.getSprite('boss2_run'));
+    assert.equal(first.animations.walk.spriteSheet, context.loader.getSprite('boss2_walk'));
 });
 
 test('boss2 sheets are preloaded as four 128px frames and packaged byte-for-byte', async () => {
@@ -112,7 +108,7 @@ test('boss2 sheets are preloaded as four 128px frames and packaged byte-for-byte
     const loaded = new Map();
     loader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
     await loader.loadAllSprites();
-    for (const state of ['idle', 'run', 'jump', 'attack', 'hurt']) {
+    for (const state of ['idle', 'walk', 'attack', 'hurt']) {
         const key = `boss2_${state}`;
         const relative = path.join('assets', 'sprites', 'enemies', `${key}.png`);
         assert.equal(loaded.get(key), `assets/sprites/enemies/${key}.png`);
@@ -128,14 +124,14 @@ test('boss2 sheets are preloaded as four 128px frames and packaged byte-for-byte
     }
 });
 
-test('boss1 preload names, frame counts and packaged assets match the new artwork', async () => {
+test('boss1 uses its renamed artwork with matching frame counts and packaged assets', async () => {
     const { loader: spriteLoader } = setup();
     const loaded = new Map();
     spriteLoader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
     await spriteLoader.loadAllSprites();
     for (const state of ['idle', 'walk', 'attack', 'hurt']) {
         const key = `boss1_${state}`;
-        const relative = `assets/sprites/enemies/${key}.png`;
+        const relative = `assets/sprites/enemies/boss7_${state}.png`;
         assert.equal(loaded.get(key), relative);
         assert.equal(spriteLoader.expectedFrames[key], 4);
         const animation = spriteLoader.createAnimation(key, 4);
@@ -153,4 +149,40 @@ test('boss1 preload names, frame counts and packaged assets match the new artwor
             fs.readFileSync(path.join(__dirname, '..', 'js', `${name}.js`), 'utf8')
         );
     }
+});
+
+test('all preloaded sprites exist in source and packaged builds', async () => {
+    const { loader } = setup();
+    const loaded = new Map();
+    loader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
+    await loader.loadAllSprites();
+    assert.equal(loaded.get('chip_idle'), 'assets/sprites/characters/ninja_idle.png');
+    assert.equal(loaded.get('chip_skunk_shot'), 'assets/sprites/characters/ninja_skunk_shot.png');
+    assert.equal(loaded.get('fly_walk'), 'assets/sprites/enemies/fly_move.png');
+    for (let number = 3; number <= 10; number++) {
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            const key = `boss${number}_${state}`;
+            assert.equal(loaded.get(key), `assets/sprites/enemies/${key}.png`);
+            assert.equal(loader.expectedFrames[key], 4);
+        }
+    }
+    for (const [name, asset] of loaded) {
+        const source = path.join(__dirname, '..', asset);
+        const packaged = path.join(__dirname, '..', 'www', asset);
+        assert.ok(fs.existsSync(source), `missing source sprite ${name}: ${asset}`);
+        assert.deepEqual(fs.readFileSync(packaged), fs.readFileSync(source), name);
+    }
+});
+
+test('renamed boss artwork with padded frames is sliced correctly', async () => {
+    const { loader } = setup();
+    loader.loadSprite = async (name, assetPath) => {
+        if (name !== 'boss3_idle') return;
+        const bytes = fs.readFileSync(path.join(__dirname, '..', assetPath.split('?')[0]));
+        loader.sprites[name] = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+    };
+    await loader.loadAllSprites();
+    const animation = loader.createAnimation('boss3_idle', 4);
+    assert.equal(animation.frameWidth, 128);
+    assert.equal(animation.frameStride, 130);
 });

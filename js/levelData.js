@@ -83,7 +83,7 @@ const LEVEL_CONFIGS = [
             { x: 4580, y: 320, width: 90, height: 340, type: 'wall', material: 'vine' },
             { x: 4538, y: 320, width: 36, height: 340, type: 'climb', style: 'vine' },
             { x: 4300, y: 320, width: 250, height: 24, type: 'static', tile: 'platform4_tile' },
-            // Cup alcove: jump off the ravine roof, then burn or climb the vine.
+            // Jump off the ravine roof, then burn or climb the vine.
             { x: 4750, y: 320, width: 200, height: 24, type: 'static', tile: 'platform4_tile' },
             { x: 4800, y: 160, width: 64, height: 160, type: 'wall', material: 'vine' },
             { x: 4758, y: 160, width: 36, height: 160, type: 'climb', style: 'vine' },
@@ -100,6 +100,7 @@ const LEVEL_CONFIGS = [
             { x: 6880, y: 480, width: 95, height: 420, type: 'wall', material: 'solid' },
             { x: 6836, y: 480, width: 36, height: 200, type: 'climb', style: 'ladder' },
             { x: 6620, y: 480, width: 260, height: 24, type: 'static', tile: 'platform5_tile' },
+            { x: 6975, y: 480, width: 375, height: 24, type: 'static', tile: 'platform5_tile' },
             { x: 6060, y: 320, width: 240, height: 24, type: 'static', tile: 'platform6_tile' },
             { x: 6340, y: 260, width: 260, height: 24, type: 'static', tile: 'platform6_tile' },
 
@@ -133,6 +134,7 @@ const LEVEL_CONFIGS = [
             { x: 4960, y: 210, width: 330, height: 24, type: 'static', tile: 'platform5_tile' },
             { x: 5320, y: 64, width: 48, height: 48, type: 'anchor' },
             { x: 5590, y: 250, width: 230, height: 24, type: 'static', tile: 'platform6_tile' },
+            { x: 5800, y: 64, width: 48, height: 48, type: 'anchor' },
             { x: 5900, y: 270, width: 180, height: 24, type: 'static', tile: 'platform6_tile' },
 
             // --- Section F: ridge maze with dual gates (late-game expansion) ---
@@ -142,7 +144,7 @@ const LEVEL_CONFIGS = [
             { x: 10060, y: 500, width: 130, height: 24, type: 'moving', axis: 'y', range: 48, speed: 1.45, tile: 'platform3_tile' },
             { x: 9980, y: 300, width: 500, height: 24, type: 'static', tile: 'platform3_tile' },
             { x: 10610, y: 320, width: 240, height: 24, type: 'static', tile: 'platform6_tile' },
-            // Ridge cup: a bomb shortcut or short climb above the landing ledge.
+            // A bomb shortcut or short climb above the landing ledge.
             { x: 10690, y: 240, width: 64, height: 80, type: 'wall', material: 'rock' },
             { x: 10648, y: 240, width: 36, height: 80, type: 'climb', style: 'ladder' },
             { x: 10610, y: 240, width: 240, height: 24, type: 'static', tile: 'platform3_tile' },
@@ -168,7 +170,7 @@ const LEVEL_CONFIGS = [
             { x: 12236, y: 300, width: 36, height: 370, type: 'climb', style: 'ladder' },
             { x: 12070, y: 300, width: 300, height: 24, type: 'static', tile: 'platform3_tile' },
             { x: 12370, y: 340, width: 220, height: 24, type: 'static', tile: 'platform2_tile' },
-            // Final cup: climb the rock tower, jump to the alcove, then clear its vine screen.
+            // Climb the rock tower, jump to the alcove, then clear its vine screen.
             { x: 12400, y: 240, width: 200, height: 24, type: 'static', tile: 'platform2_tile' },
             { x: 12440, y: 160, width: 64, height: 80, type: 'wall', material: 'vine' },
             { x: 12398, y: 160, width: 36, height: 80, type: 'climb', style: 'vine' },
@@ -178,7 +180,7 @@ const LEVEL_CONFIGS = [
             { x: 12880, y: 500, width: 220, height: 24, type: 'static', tile: 'platform3_tile' }
         ],
         idols: [
-            // First climb, vine alcove, fortress jump, ridge screen, final alcove.
+            // Opening lift, watchtower ground route, and fortress jump.
             { x: 5, y: 65 },
             { x: 2900, y: 625 },
             { x: 9030, y: 130 },

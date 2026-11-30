@@ -45,6 +45,13 @@ const Config = {
     PLAYER_MAX_HEALTH: 100,
     PLAYER_ATTACK_DAMAGE: 15,
 
+    SURVIVAL_SHOT_UNLOCKS: [
+        { wave: 1, type: 'skunk', label: 'SKUNK SHOT' },
+        { wave: 2, type: 'fireball', label: 'FIREBALL' },
+        { wave: 4, type: 'hookshot', label: 'HOOKSHOT' },
+        { wave: 5, type: 'bomb', label: 'BOMB' }
+    ],
+
     // Enemy settings
     ENEMY_SPEED: 150,
     ENEMY_HEALTH: 50,

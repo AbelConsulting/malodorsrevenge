@@ -97,7 +97,7 @@ class TutorialHints {
                 kb:    ['Press C to spray • V changes shot!',
                     'Hook anchors • Fire burns vines • Bomb breaks rock.',
                     'Skunk spray stuns rivals and breaks shock walls.'],
-                touch: ['Tap 💨 to spray • ability icon to change!',
+                touch: ['Tap 💨 to spray • choose a shot above!',
                     'Hook anchors • Fire burns vines • Bomb breaks rock.',
                     'Skunk spray stuns rivals and breaks shock walls.']
             },

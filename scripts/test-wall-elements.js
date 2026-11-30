@@ -129,8 +129,8 @@ test('all elemental PNGs are preloaded and packaged byte-for-byte', () => {
     const root = path.join(__dirname, '..');
     const loader = fs.readFileSync(path.join(root, 'js', 'spriteLoader.js'), 'utf8');
     for (const [, tile] of elements) {
-        assert.ok(loader.includes(`['${tile}', 'assets/sprites/backgrounds/tiles/${tile}.png']`));
-        const asset = path.join('assets', 'sprites', 'backgrounds', 'tiles', `${tile}.png`);
+        assert.ok(loader.includes(`['${tile}', 'assets/sprites/backgrounds/tiles/tiles/${tile}.png']`));
+        const asset = path.join('assets', 'sprites', 'backgrounds', 'tiles', 'tiles', `${tile}.png`);
         assert.deepEqual(fs.readFileSync(path.join(root, 'www', asset)), fs.readFileSync(path.join(root, asset)));
     }
     for (const file of ['level', 'levelData', 'player', 'spriteLoader', 'tutorialHints', 'levelEditor']) {

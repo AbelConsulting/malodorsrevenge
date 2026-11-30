@@ -33,6 +33,7 @@ class SpriteLoader {
             'chip_jump': 4,
             'chip_climb': 4,
             'chip_attack': 4,
+            'chip_skunk_shot': 4,
             'chip_kick': 4,
             'chip_hurt': 2,
             'chip_death': 4,
@@ -65,11 +66,15 @@ class SpriteLoader {
             'boss1_attack': 4,
             'boss1_hurt': 4,
             'boss2_idle': 4,
-            'boss2_run': 4,
-            'boss2_jump': 4,
+            'boss2_walk': 4,
             'boss2_attack': 4,
             'boss2_hurt': 4,
         };
+        for (let number = 3; number <= 10; number++) {
+            for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+                this.expectedFrames[`boss${number}_${state}`] = 4;
+            }
+        }
     }
 
     _appendQuery(path, extraQuery) {
@@ -256,14 +261,15 @@ class SpriteLoader {
 
         const baseList = [
             // Player sprites
-            ['chip_idle', 'assets/sprites/characters/chip_idle.png'],
-            ['chip_walk', 'assets/sprites/characters/chip_walk.png'],
-            ['chip_jump', 'assets/sprites/characters/chip_jump.png'],
-            ['chip_climb', 'assets/sprites/characters/chip_climb.png'],
-            ['chip_attack', 'assets/sprites/characters/chip_attack.png'],
-            ['chip_kick', 'assets/sprites/characters/chip_kick.png'],
-            ['chip_hurt', 'assets/sprites/characters/chip_hurt.png'],
-            ['chip_death', 'assets/sprites/characters/chip_death.png'],
+            ['chip_idle', 'assets/sprites/characters/ninja_idle.png'],
+            ['chip_walk', 'assets/sprites/characters/ninja_walk.png'],
+            ['chip_jump', 'assets/sprites/characters/ninja_jump.png'],
+            ['chip_climb', 'assets/sprites/characters/ninja_jump.png'],
+            ['chip_attack', 'assets/sprites/characters/ninja_attack.png'],
+            ['chip_skunk_shot', 'assets/sprites/characters/ninja_skunk_shot.png'],
+            ['chip_kick', 'assets/sprites/characters/ninja_attack.png'],
+            ['chip_hurt', 'assets/sprites/characters/ninja_hurt.png'],
+            ['chip_death', 'assets/sprites/characters/ninja_death.png'],
             
             // Enemy sprites
             ['basic_idle', 'assets/sprites/enemies/basic_idle.png'],
@@ -286,41 +292,48 @@ class SpriteLoader {
             ['fifth_walk', 'assets/sprites/enemies/fifth_walk.png'],
             ['fifth_attack', 'assets/sprites/enemies/fifth_attack.png'],
             ['fifth_hurt', 'assets/sprites/enemies/fifth_hurt.png'],
+            ['fly_idle', 'assets/sprites/enemies/fly_idle.png'],
+            ['fly_walk', 'assets/sprites/enemies/fly_move.png'],
+            ['fly_attack', 'assets/sprites/enemies/fly_attack.png'],
             ['boss_idle', 'assets/sprites/enemies/boss_idle.png'],
             ['boss_walk', 'assets/sprites/enemies/boss_walk.png'],
             ['boss_attack1', 'assets/sprites/enemies/boss_attack1.png'],
             ['boss_hurt', 'assets/sprites/enemies/boss_hurt.png'],
-            ['boss1_idle', 'assets/sprites/enemies/boss1_idle.png'],
-            ['boss1_walk', 'assets/sprites/enemies/boss1_walk.png'],
-            ['boss1_attack', 'assets/sprites/enemies/boss1_attack.png'],
-            ['boss1_hurt', 'assets/sprites/enemies/boss1_hurt.png'],
+            ['boss1_idle', 'assets/sprites/enemies/boss7_idle.png'],
+            ['boss1_walk', 'assets/sprites/enemies/boss7_walk.png'],
+            ['boss1_attack', 'assets/sprites/enemies/boss7_attack.png'],
+            ['boss1_hurt', 'assets/sprites/enemies/boss7_hurt.png'],
             ['boss2_idle', 'assets/sprites/enemies/boss2_idle.png'],
-            ['boss2_run', 'assets/sprites/enemies/boss2_run.png'],
-            ['boss2_jump', 'assets/sprites/enemies/boss2_jump.png'],
+            ['boss2_walk', 'assets/sprites/enemies/boss2_walk.png'],
             ['boss2_attack', 'assets/sprites/enemies/boss2_attack.png'],
             ['boss2_hurt', 'assets/sprites/enemies/boss2_hurt.png'],
+            ...Array.from({ length: 8 }, (_, i) => i + 3).flatMap(number =>
+                ['idle', 'walk', 'attack', 'hurt'].map(state =>
+                    [`boss${number}_${state}`, `assets/sprites/enemies/boss${number}_${state}.png`]
+                )
+            ),
 
             // Background / tile sprites
-            ['ground_tile', 'assets/sprites/backgrounds/tiles/ground_tile.png'],
-            ['ground2_tile', 'assets/sprites/backgrounds/tiles/ground2_tile.png'],
-            ['ground3_tile', 'assets/sprites/backgrounds/tiles/ground3_tile.png'],
-            ['platform_tile', 'assets/sprites/backgrounds/tiles/platform_tile.png'],
-            ['platform2_tile', 'assets/sprites/backgrounds/tiles/platform2_tile.png'],
-            ['platform3_tile', 'assets/sprites/backgrounds/tiles/platform3_tile.png'],
-            ['platform4_tile', 'assets/sprites/backgrounds/tiles/platform4_tile.png'],
-            ['platform5_tile', 'assets/sprites/backgrounds/tiles/platform5_tile.png'],
-            ['platform6_tile', 'assets/sprites/backgrounds/tiles/platform6_tile.png'],    
-            ['wall_tile', 'assets/sprites/backgrounds/tiles/wall_tile.png'],
-            ['wall_tile_fire', 'assets/sprites/backgrounds/tiles/wall_tile_fire.png'],
-            ['wall_tile_bomb', 'assets/sprites/backgrounds/tiles/wall_tile_bomb.png'],
-            ['wall_tile_shock', 'assets/sprites/backgrounds/tiles/wall_tile_shock.png'],
-            ['shield_tile', 'assets/sprites/backgrounds/tiles/shield_tile.png'],
+            ['ground_tile', 'assets/sprites/backgrounds/tiles/tiles/ground_tile.png'],
+            ['ground2_tile', 'assets/sprites/backgrounds/tiles/tiles/ground2_tile.png'],
+            ['ground3_tile', 'assets/sprites/backgrounds/tiles/tiles/ground3_tile.png'],
+            ['platform_tile', 'assets/sprites/backgrounds/tiles/tiles/platform_tile.png'],
+            ['platform2_tile', 'assets/sprites/backgrounds/tiles/tiles/platform2_tile.png'],
+            ['platform3_tile', 'assets/sprites/backgrounds/tiles/tiles/platform3_tile.png'],
+            ['platform4_tile', 'assets/sprites/backgrounds/tiles/tiles/platform4_tile.png'],
+            ['platform5_tile', 'assets/sprites/backgrounds/tiles/tiles/platform5_tile.png'],
+            ['platform6_tile', 'assets/sprites/backgrounds/tiles/tiles/platform6_tile.png'],
+            ['wall_tile', 'assets/sprites/backgrounds/tiles/tiles/wall_tile.png'],
+            ['wall_tile_fire', 'assets/sprites/backgrounds/tiles/tiles/wall_tile_fire.png'],
+            ['wall_tile_bomb', 'assets/sprites/backgrounds/tiles/tiles/wall_tile_bomb.png'],
+            ['wall_tile_shock', 'assets/sprites/backgrounds/tiles/tiles/wall_tile_shock.png'],
+            ['shield_tile', 'assets/sprites/backgrounds/tiles/tiles/shield_tile.png'],
 
             // Attack range indicators (single frame, drawn facing right over the hitbox)
-            ['attack_chip', 'assets/sprites/backgrounds/tiles/attack_chip.png'],
-            ['attack_kick', 'assets/sprites/backgrounds/tiles/attack_kick.png'],
-            ['attack_enemy', 'assets/sprites/backgrounds/tiles/attack_enemy.png'],
-            ['attack_boss', 'assets/sprites/backgrounds/tiles/attack_boss.png'],
+            ['attack_chip', 'assets/sprites/backgrounds/tiles/tiles/attack_chip.png'],
+            ['attack_kick', 'assets/sprites/backgrounds/tiles/tiles/attack_kick.png'],
+            ['attack_enemy', 'assets/sprites/backgrounds/tiles/tiles/attack_enemy.png'],
+            ['attack_boss', 'assets/sprites/backgrounds/tiles/tiles/attack_boss.png'],
 
             // Items / pickups
             ['health_regen_item', 'assets/sprites/items/health_regen_item.svg'],

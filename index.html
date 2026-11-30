@@ -101,7 +101,27 @@
     .touch-btn { width: 58px; height: 58px; font-size: 24px; }
     .touch-btn--jump { width: 68px; height: 68px; }
     .touch-btn.is-pressed { transform: scale(.92); background: #496d39; }
-    #shot-ability-tray, #shot-context { display: none; }
+    #shot-ability-tray {
+      position: absolute; z-index: 4; top: max(72px, calc(env(safe-area-inset-top) + 60px));
+      right: max(12px, env(safe-area-inset-right)); max-width: calc(100% - 24px);
+      padding: 6px; border: 1px solid #ffffff50; border-radius: 12px;
+      background: #142326ef; text-align: center;
+    }
+    #shot-ability-tray[hidden] { display: none; }
+    #shot-selector-heading { margin: 0 0 4px; font-size: 12px; font-weight: 700; }
+    #shot-selector-buttons { display: flex; gap: 4px; }
+    .shot-ability-btn {
+      min-height: 44px; padding: 4px 8px; border: 1px solid #ffffff70;
+      border-radius: 8px; background: #25383b; font-size: 12px; font-weight: 700;
+    }
+    .shot-ability-btn[aria-pressed="true"] { color: #15200e; background: var(--lime); border-color: var(--lime); }
+    .shot-ability-btn:disabled { color: #c1c9c5; background: #29312f; cursor: not-allowed; }
+    .shot-ability-btn:focus-visible, #btn-shot-cycle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #shot-unlock-hint { margin: 4px 0 0; font-size: 11px; }
+    #shot-context {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     #error-overlay, #file-protocol-overlay, #mobile-start-overlay { display: none; }
     #rotate-message { display: none; }
     @media (orientation: portrait) and (max-width: 700px) {
@@ -183,13 +203,17 @@
           <button id="btn-shot-cycle" class="touch-btn" type="button" aria-label="Change shot">↻</button>
         </div>
       </div>
-      <div id="shot-ability-tray">
-        <button class="shot-ability-btn" data-shot="skunk" type="button">Skunk</button>
-        <button class="shot-ability-btn" data-shot="fireball" type="button">Fireball</button>
-        <button class="shot-ability-btn" data-shot="hookshot" type="button">Hookshot</button>
-        <button class="shot-ability-btn" data-shot="bomb" type="button">Bomb</button>
+      <div id="shot-ability-tray" role="group" aria-label="Shot selector" hidden>
+        <p id="shot-selector-heading">Shot: <span id="shot-selected">Skunk</span> · Ammo: <span id="shot-ammo">0</span></p>
+        <div id="shot-selector-buttons">
+          <button class="shot-ability-btn" data-shot="skunk" type="button" aria-pressed="true">Skunk</button>
+          <button class="shot-ability-btn" data-shot="fireball" type="button" aria-pressed="false">Fireball</button>
+          <button class="shot-ability-btn" data-shot="hookshot" type="button" aria-pressed="false">Hookshot</button>
+          <button class="shot-ability-btn" data-shot="bomb" type="button" aria-pressed="false">Bomb</button>
+        </div>
+        <p id="shot-unlock-hint" hidden></p>
       </div>
-      <div id="shot-context" role="status"></div>
+      <div id="shot-context" role="status" aria-atomic="true"></div>
     </div>
   </div>
   <script src="js/errorHandler.js"></script>
@@ -397,18 +421,84 @@
     function initShotAbilityTray() {
       const tray = document.getElementById('shot-ability-tray');
       if (!tray) return;
-      tray.querySelectorAll('[data-shot]').forEach((button) => {
+      const buttons = Array.from(tray.querySelectorAll('[data-shot]'));
+      const names = { skunk: 'Skunk', fireball: 'Fireball', hookshot: 'Hookshot', bomb: 'Bomb' };
+      const selectedLabel = document.getElementById('shot-selected');
+      const ammoLabel = document.getElementById('shot-ammo');
+      const unlockHint = document.getElementById('shot-unlock-hint');
+      const status = document.getElementById('shot-context');
+      let previousPlayer = null;
+      let previousShot = null;
+      let previousAmmo = null;
+      let previousView = '';
+      const refresh = () => {
+        const game = window.game;
+        const player = game && game.state === 'PLAYING' && game.player;
+        if (tray.hidden === !!player) tray.hidden = !player;
+        if (!player) {
+          if (previousPlayer) status.textContent = '';
+          previousPlayer = null;
+          previousShot = null;
+          previousAmmo = null;
+          previousView = '';
+          return;
+        }
+        const shot = player.getSelectedSkunkShot();
+        const ammo = player.skunkAmmo;
+        const available = player.availableSkunkShotTypes;
+        const unlocks = game.gameMode === 'survival' ? Config.SURVIVAL_SHOT_UNLOCKS : [];
+        const view = JSON.stringify([shot, ammo, available, game.gameMode]);
+        if (view !== previousView || player !== previousPlayer) {
+          selectedLabel.textContent = names[shot];
+          ammoLabel.textContent = String(ammo);
+          const locked = [];
+          for (const button of buttons) {
+            const type = button.dataset.shot;
+            const enabled = available.includes(type);
+            const unlock = unlocks.find(entry => entry.type === type);
+            const explanation = !enabled ? (unlock ? `Unlocks at pairing ${unlock.wave}` : 'Unavailable') : '';
+            button.disabled = !enabled;
+            button.setAttribute('aria-pressed', String(type === shot));
+            button.setAttribute('aria-label', explanation ? `${names[type]}, ${explanation}` : names[type]);
+            button.title = explanation;
+            button.textContent = enabled ? names[type] : `${names[type]} 🔒`;
+            if (!enabled && unlock) locked.push(`${names[type]} ${unlock.wave}`);
+          }
+          unlockHint.hidden = locked.length === 0;
+          unlockHint.textContent = locked.length ? `Unlock at pairing: ${locked.join(' · ')}` : '';
+          if (previousPlayer !== player || previousShot !== shot || previousAmmo !== ammo) {
+            status.textContent = `${names[shot]} selected, ${ammo} ${ammo === 1 ? 'shot' : 'shots'}.`;
+          }
+          previousPlayer = player;
+          previousShot = shot;
+          previousAmmo = ammo;
+          previousView = view;
+        }
+      };
+      buttons.forEach((button) => {
         button.addEventListener('click', () => {
-          const player = window.game && window.game.player;
-          if (player && typeof player.selectSkunkShot === 'function') player.selectSkunkShot(button.dataset.shot);
-          tray.style.display = 'none';
+          const game = window.game;
+          if (game && game.state === 'PLAYING' && game.player && game.player.selectSkunkShot(button.dataset.shot)) refresh();
         });
       });
+      const protectButtonActivation = (event) => {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') event.stopPropagation();
+      };
+      tray.addEventListener('keydown', protectButtonActivation);
+      tray.addEventListener('keyup', protectButtonActivation);
       const cycleButton = document.getElementById('btn-shot-cycle');
-      if (cycleButton) cycleButton.addEventListener('contextmenu', (event) => {
-        event.preventDefault();
-        tray.style.display = tray.style.display === 'grid' ? 'none' : 'grid';
-      });
+      if (cycleButton) {
+        cycleButton.addEventListener('keydown', protectButtonActivation);
+        cycleButton.addEventListener('keyup', protectButtonActivation);
+        cycleButton.addEventListener('click', () => {
+          if (isMobile() || !window.game || window.game.state !== 'PLAYING') return;
+          triggerKeyEvent('v', 'keydown');
+          triggerKeyEvent('v', 'keyup');
+          refresh();
+        });
+      }
+      const update = () => { refresh(); window.requestAnimationFrame(update); };
+      update();
     }
 
     window._startMenuVisible = true;

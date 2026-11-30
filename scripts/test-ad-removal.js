@@ -21,7 +21,7 @@ function setup() {
         setTimeout: () => 1,
         __err(...args) { throw new Error(args.join(' ')); }
     });
-    for (const name of ['config', 'game']) {
+    for (const name of ['config', 'levelData', 'game']) {
         vm.runInContext(fs.readFileSync(path.join(root, 'js', `${name}.js`), 'utf8'), context);
     }
     const game = vm.runInContext('Object.create(Game.prototype)', context);

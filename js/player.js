@@ -166,6 +166,7 @@ class Player {
         const chip_jump = spriteLoader.getSprite('chip_jump');
         const chip_climb = spriteLoader.getSprite('chip_climb');
         const chip_attack = spriteLoader.getSprite('chip_attack');
+        const chip_skunk_shot = spriteLoader.getSprite('chip_skunk_shot');
         const chip_kick = spriteLoader.getSprite('chip_kick');
         const chip_hurt = spriteLoader.getSprite('chip_hurt');
         const chip_death = spriteLoader.getSprite('chip_death');
@@ -181,7 +182,7 @@ class Player {
                 jump: spriteLoader.createAnimation('chip_jump', 4, 0.12),
                 climb: spriteLoader.createAnimation('chip_climb', 4, 0.12),
                 attack: spriteLoader.createAnimation('chip_attack', 4, 0.08),
-                skunk_shot: spriteLoader.createAnimation('chip_attack', 4, 0.08),
+                skunk_shot: spriteLoader.createAnimation('chip_skunk_shot', 4, 0.08),
                 // Kick: 4 frames, snappy timing.
                 // Note: the current sheet is 256x64 (4x 64px frames) so we let
                 // SpriteLoader infer correct slicing.
@@ -196,7 +197,7 @@ class Player {
                 jump: new Animation(chip_jump, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 climb: new Animation(chip_climb, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 attack: new Animation(chip_attack, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                skunk_shot: new Animation(chip_attack, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                skunk_shot: new Animation(chip_skunk_shot, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 64 }),
                 kick: new Animation(chip_kick, 4, 0.06, { frameWidth: 64, frameHeight: 64, frameStride: 64, frameOffset: 0 }),
                 hurt: new Animation(chip_hurt, 2, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
                 death: new Animation(chip_death, 4, 0.37, { frameWidth: 64, frameHeight: 64, frameStride: 65 })

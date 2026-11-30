@@ -270,11 +270,7 @@ for (const phase of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
 }
 
 const itemRoutes = [
-    ['idols', 1210, 360, 'climb', 1138, 680, 400],
-    ['idols', 4890, 120, 'climb', 4758, 320, 160],
     ['idols', 9030, 130, 'jump', 8830, 270],
-    ['idols', 10750, 200, 'climb', 10648, 320, 240],
-    ['idols', 12500, 120, 'climb', 12398, 240, 160],
     ['speedBoosts', 2820, 40, 'climb', 2728, 190, 80],
     ['speedBoosts', 11060, 190, 'jump', 11010, 360],
     ['damageBoosts', 5960, 230, 'hook', 5650, 250],
@@ -300,9 +296,10 @@ const itemSpawners = {
 };
 const itemBounceRanges = { idols: 5, speedBoosts: 12, damageBoosts: 10, skunkPowerups: 10 };
 
-test('every placed pickup has a deliberate route, clear space and an elevated landing', () => {
+test('every placed pickup has a deliberate route and clear space', () => {
     const { stage, level, items } = loadStage();
     const routes = itemRoutes.map(([group, x, y]) => `${group}:${x}:${y}`);
+    routes.push('idols:5:65', 'idols:2900:625');
     routes.push('speedBoosts:7090:440'); // Mandatory fire passage, tested separately.
     for (const [group, spawner] of Object.entries(itemSpawners)) {
         for (const position of stage[group]) {
@@ -314,7 +311,14 @@ test('every placed pickup has a deliberate route, clear space and an elevated la
                 x: item.x - item.width / 2, y: item.y - item.height / 2 - bounce,
                 width: item.width, height: item.height + bounce * 2
             };
-            assert.equal(level.getWallAt(bounds), null, `Pickup embedded in a wall: ${key}`);
+            const wall = level.platforms.find(p =>
+                p.type === 'wall' &&
+                !(level.isShieldTile(p) && p.sourceX === position.x && p.sourceY === position.y) &&
+                bounds.x + bounds.width > p.x && bounds.x < p.x + p.width &&
+                bounds.y + bounds.height > p.y && bounds.y < p.y + p.height
+            );
+            assert.equal(wall, undefined, `Pickup embedded in a wall: ${key}`);
+            if (group === 'idols') continue;
             const support = level.platforms.find(p =>
                 p.type === 'static' && p.height === 24 && bounds.x >= p.x &&
                 bounds.x + bounds.width <= p.x + p.width &&
@@ -326,6 +330,60 @@ test('every placed pickup has a deliberate route, clear space and an elevated la
     }
     assert.equal(routes.length, Object.keys(itemSpawners).reduce((count, group) => count + stage[group].length, 0));
 });
+
+for (const phase of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    for (const bounce of [-5, 5]) {
+        test(`the first cup is collectible from the start at lift phase ${phase} and bounce ${bounce}`, () => {
+            const { level, player, items } = loadStage();
+            const lift = level.platforms.find(p => p.type === 'moving' && p.x === 8 && p.axis === 'y');
+            level._motionTime = phase / lift.speed;
+            level.update(0);
+            const pickup = items.spawnGoldenIdol(5, 65);
+            pickup.y += bounce;
+            player.x = 100;
+            player.y = 680 - player.height;
+            player.onGround = true;
+            player.golfAmmo = 0;
+            let collected = false;
+            for (let frame = 0; frame < 300; frame++) {
+                player.keys = player.x > 0 ? { arrowleft: true } : {};
+                if (frame % 12 === 0) player.jump();
+                level.update(1 / 60);
+                player.update(1 / 60, level);
+                if (items.checkPlayerCollision(player).includes(pickup)) {
+                    collected = true;
+                    break;
+                }
+            }
+            assert.ok(collected, `Cup missed at ${player.x},${player.y}`);
+            assert.equal(player.golfAmmo, 0);
+        });
+    }
+}
+
+for (const bounce of [-5, 5]) {
+    test(`the watchtower cup is collectible from the ground with bounce ${bounce}`, () => {
+        const { level, player, items } = loadStage();
+        const pickup = items.spawnGoldenIdol(2900, 625);
+        pickup.y += bounce;
+        player.x = 3000;
+        player.y = 680 - player.height;
+        player.onGround = true;
+        player.golfAmmo = 0;
+        player.keys = { arrowleft: true };
+        let collected = false;
+        for (let frame = 0; frame < 90; frame++) {
+            level.update(1 / 60);
+            player.update(1 / 60, level);
+            if (items.checkPlayerCollision(player).includes(pickup)) {
+                collected = true;
+                break;
+            }
+        }
+        assert.ok(collected, `Cup missed at ${player.x},${player.y}`);
+        assert.equal(player.golfAmmo, 0);
+    });
+}
 
 for (const [group, x, y, action, startX, startY, roofY] of itemRoutes) {
     for (const bounce of [-itemBounceRanges[group], itemBounceRanges[group]]) {
@@ -400,11 +458,11 @@ test('the post-gate speed reward requires opening the fire passage before collec
     assert.ok(reached);
 });
 
-for (const [wallX, shot, startX, startY, alcoveX, alcoveY] of [
-    [2770, 'skunk', 2700, 300, 2728, 190],
-    [4800, 'fireball', 4660, 320, 4758, 320],
-    [10690, 'bomb', 10610, 320, 10648, 320],
-    [12440, 'fireball', 12370, 340, 12398, 240]
+for (const [wallX, shot, startX, startY, alcoveX, alcoveY, jumpApproach] of [
+    [2770, 'skunk', 2700, 300, 2728, 190, true],
+    [4800, 'fireball', 4660, 320, 4758, 320, true],
+    [10690, 'bomb', 10610, 320, 10648, 320, false],
+    [12440, 'fireball', 12370, 340, 12398, 240, true]
 ]) {
     test(`bonus wall ${wallX} has an ammo-free approach and responds to ${shot}`, () => {
         const { level, player } = loadStage();
@@ -413,7 +471,7 @@ for (const [wallX, shot, startX, startY, alcoveX, alcoveY] of [
         player.y = startY - player.height;
         player.onGround = true;
         player.golfAmmo = 0;
-        if (startY !== alcoveY) player.jump();
+        if (jumpApproach) player.jump();
         let arrived = false;
         for (let frame = 0; frame < 120; frame++) {
             const distance = alcoveX - player.x;
