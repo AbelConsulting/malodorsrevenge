@@ -22,7 +22,7 @@
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body { background: #101820; overscroll-behavior: none; user-select: none; }
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
     button { color: inherit; cursor: pointer; touch-action: manipulation; }
     #main-wrapper, #content-wrapper, #game-container {
       position: relative; width: 100%; height: 100%; overflow: hidden;
@@ -54,6 +54,13 @@
     }
     .menu-btn--primary { color: #15200e; background: var(--lime); }
     .menu-btn:hover, .menu-btn:focus-visible { outline: 2px solid var(--lime); }
+    .skin-settings { margin: 20px 0; padding: 14px; border: 1px solid #ffffff30; border-radius: 12px; }
+    .skin-settings h3 { margin: 0 0 8px; }
+    #skin-preview { display: block; width: 96px; height: 96px; margin: 0 auto; image-rendering: pixelated; }
+    #skin-select { width: 100%; padding: 10px; color: #fff; background: #25383b; border: 1px solid #ffffff70; border-radius: 8px; }
+    #skin-select:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    #skin-status { font-size: 13px; }
+    #skin-status:empty { display: none; }
     .hidden { display: none !important; }
     #loading-screen {
       position: absolute; inset: 0; z-index: 20; display: grid; place-content: center;
@@ -178,6 +185,20 @@
           <input id="menu-sfx-volume" type="range" min="0" max="100" value="70">
           <label for="menu-music-volume">Music <span id="menu-music-volume-value">50%</span></label>
           <input id="menu-music-volume" type="range" min="0" max="100" value="50">
+          <div class="skin-settings">
+            <h3>Character skin</h3>
+            <canvas id="skin-preview" width="96" height="96" aria-hidden="true"></canvas>
+            <label for="skin-select">Choose skin</label>
+            <select id="skin-select">
+              <option value="ninja1">Ninja 1</option>
+              <option value="ninja2">Ninja 2</option>
+              <option value="ninja3">Ninja 3</option>
+              <option value="ninja4">Ninja 4</option>
+              <option value="ninja5">Ninja 5</option>
+              <option value="ninja6">Ninja 6</option>
+            </select>
+            <p id="skin-status" role="status" aria-live="polite"></p>
+          </div>
           <button id="menu-settings-back" class="menu-btn menu-btn--primary" type="button">Back</button>
         </div>
       </section>
@@ -239,7 +260,7 @@
   <script src="js/game.js"></script>
   <script src="js/purchaseManager.js"></script>
   <script src="js/skinManager.js"></script>
-  <script src="js/goldenSkin.js"></script>
+  <script src="js/skinSettings.js"></script>
   <script>
     function isMobile() {
       const ua = navigator.userAgent || '';

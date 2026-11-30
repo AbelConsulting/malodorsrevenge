@@ -28,7 +28,7 @@ function createContext(values = {}, platform = 'web') {
     return context;
 }
 
-test('free and legacy founder saves do not unlock cosmetic skins', () => {
+test('all ninja skins are free and legacy color selections fall back to Ninja 1', () => {
     for (const values of [{}, {
         'chipsavage.founder': '1',
         'chipsavage.founderPassOwned': '1',
@@ -38,32 +38,25 @@ test('free and legacy founder saves do not unlock cosmetic skins', () => {
         const context = createContext(values);
         loadScript(context, 'skinManager.js');
         const manager = context.SkinManager;
-        manager.initialize();
-        assert.equal(manager.hasAnyUnlockedSkin(), false);
-        assert.equal(manager.isGoldSkinEnabled(), false);
+        assert.deepEqual(Array.from(manager.getSkinVariants()), ['ninja1', 'ninja2', 'ninja3', 'ninja4', 'ninja5', 'ninja6']);
+        assert.equal(manager.getSkinVariant(), 'ninja1');
         assert.equal(manager.setSkinVariant('gold'), false);
-        assert.equal(manager.setSkinVariant('steel'), false);
+        assert.equal(manager.setSkinVariant('ninja6'), true);
         assert.equal(context.FounderManager, undefined);
     }
 });
 
-test('Skin Pack and Steam unlock three skins and retain saved preferences', () => {
+test('ninja selection persists regardless of Skin Pack ownership or platform', () => {
     for (const platform of ['web', 'steam']) {
         const context = createContext({
             'chipsavage.skinPackOwned': platform === 'web' ? '1' : '0',
-            'chipsavage.useGoldSkin': '1',
-            'chipsavage.skinVariant': 'steel'
+            'chipsavage.skinVariant': 'ninja6'
         }, platform);
         loadScript(context, 'skinManager.js');
         const manager = context.SkinManager;
-        assert.deepEqual(Array.from(manager.getUnlockedSkinVariants()), ['sapphire', 'amethyst', 'steel']);
-        assert.equal(manager.getSkinVariant(), 'steel');
-        assert.equal(manager.isGoldSkinEnabled(), true);
-        assert.equal(manager.isSkinUnlocked('gold'), false);
-        assert.equal(manager.setSkinVariant('amethyst'), true);
-        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'amethyst');
-        manager.setGoldSkinEnabled(false);
-        assert.equal(manager.isGoldSkinEnabled(), false);
+        assert.equal(manager.getSkinVariant(), 'ninja6');
+        assert.equal(manager.setSkinVariant('ninja3'), true);
+        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'ninja3');
     }
 });
 
@@ -98,16 +91,14 @@ function createNativeContext() {
         }
     };
     loadScript(context, 'purchaseManager.js');
-    loadScript(context, 'skinManager.js');
-    context.SkinManager.initialize();
     return { context, handlers, registrations, state };
 }
 
-test('Skin Pack registers, purchases, restores, and notifies skin listeners', async () => {
+test('legacy Skin Pack registers, purchases, restores, and notifies purchase listeners', async () => {
     const { context, handlers, registrations, state } = createNativeContext();
     let finishCount = 0;
     let changes = 0;
-    const unsubscribe = context.SkinManager.onChange(() => changes++);
+    const unsubscribe = context.PurchaseManager.onChange(() => changes++);
     const manager = context.PurchaseManager;
     await manager.initialize();
     changes = 0;
@@ -124,7 +115,6 @@ test('Skin Pack registers, purchases, restores, and notifies skin listeners', as
     assert.equal(finishCount, 1);
     assert.equal(manager.hasSkinPack(), true);
     assert.equal(context.localStorage.getItem('chipsavage.skinPackOwned'), '1');
-    assert.equal(context.SkinManager.isSkinUnlocked('sapphire'), true);
     assert.equal(changes, 1);
     assert.equal((await manager.purchaseSkinPack()).reason, 'already-owned');
     assert.equal(state.orderCount, 1);
@@ -134,23 +124,21 @@ test('Skin Pack registers, purchases, restores, and notifies skin listeners', as
     unsubscribe();
 });
 
-test('store restore unlocks skins on a fresh installation without a new purchase', async () => {
+test('store restore retains legacy ownership on a fresh installation', async () => {
     const { context, state } = createNativeContext();
     await context.PurchaseManager.initialize();
     assert.equal(context.PurchaseManager.hasSkinPack(), false);
     state.owned = true;
     assert.equal((await context.PurchaseManager.restorePurchases()).ok, true);
     assert.equal(context.PurchaseManager.hasSkinPack(), true);
-    assert.equal(context.SkinManager.isSkinUnlocked('steel'), true);
     assert.equal(state.orderCount, 0);
 });
 
-test('ownership returned during initialization unlocks the Skin Pack', async () => {
+test('ownership returned during initialization restores the legacy Skin Pack', async () => {
     const { context, state } = createNativeContext();
     state.owned = true;
     await context.PurchaseManager.initialize();
     assert.equal(context.PurchaseManager.hasSkinPack(), true);
-    assert.equal(context.SkinManager.isSkinUnlocked('sapphire'), true);
 });
 
 test('unrelated transactions do not unlock skins or store purchase tokens', async () => {
@@ -206,10 +194,8 @@ test('skin purchases synchronize only the skin SKU and verified purchase token',
 test('unpublished ad-free test flags do not grant Skin Pack ownership', async () => {
     const context = createContext({ 'chipsavage.adFree': '1' });
     loadScript(context, 'purchaseManager.js');
-    loadScript(context, 'skinManager.js');
     await context.PurchaseManager.initialize();
     assert.equal(context.PurchaseManager.hasSkinPack(), false);
-    assert.equal(context.SkinManager.hasAnyUnlockedSkin(), false);
     assert.equal(context.PurchaseManager.isAdFree, undefined);
     assert.equal(context.PurchaseManager.purchaseRemoveAds, undefined);
     assert.equal(context.PurchaseManager.PRODUCT_ID_REMOVE_ADS, undefined);
@@ -226,17 +212,15 @@ test('web purchases and restores explicitly report unsupported without unlocking
     assert.equal(context.PurchaseManager.hasSkinPack(), false);
 });
 
-test('Steam includes cosmetics without registering or ordering purchases', async () => {
+test('Steam reports legacy ownership without registering or ordering purchases', async () => {
     const context = createContext({}, 'steam');
     loadScript(context, 'purchaseManager.js');
-    loadScript(context, 'skinManager.js');
     await context.PurchaseManager.initialize();
     assert.equal(context.PurchaseManager.hasSkinPack(), true);
-    assert.equal(context.SkinManager.isSkinUnlocked('steel'), true);
     assert.equal((await context.PurchaseManager.purchaseSkinPack()).reason, 'already-owned');
 });
 
-test('remote skin entitlement restores cosmetics without re-pushing ownership', async () => {
+test('remote skin entitlement restores legacy ownership without re-pushing it', async () => {
     const context = createContext();
     let pushes = 0;
     context.PlayGamesServices = { getPlayerId: () => 'test-player' };
@@ -245,13 +229,10 @@ test('remote skin entitlement restores cosmetics without re-pushing ownership', 
         setEntitlement: async () => { pushes++; return true; }
     };
     loadScript(context, 'purchaseManager.js');
-    loadScript(context, 'skinManager.js');
-    context.SkinManager.initialize();
     let changes = 0;
-    context.SkinManager.onChange(() => changes++);
+    context.PurchaseManager.onChange(() => changes++);
     await context.PurchaseManager.syncRemoteEntitlements();
     assert.equal(context.PurchaseManager.hasSkinPack(), true);
-    assert.equal(context.SkinManager.isSkinUnlocked('amethyst'), true);
     assert.equal(context.localStorage.getItem('chipsavage.skinPackOwned'), '1');
     assert.equal(changes, 1);
     assert.equal(pushes, 0);

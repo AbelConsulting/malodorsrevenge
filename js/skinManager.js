@@ -1,70 +1,23 @@
 const SkinManager = (() => {
     'use strict';
 
-    const VALID_SKIN_VARIANTS = Object.freeze(['sapphire', 'amethyst', 'steel']);
-    const STORAGE_KEY_ENABLED = 'chipsavage.useGoldSkin';
-    const STORAGE_KEY_VARIANT = 'chipsavage.skinVariant';
+    const variants = Object.freeze(['ninja1', 'ninja2', 'ninja3', 'ninja4', 'ninja5', 'ninja6']);
+    const storageKey = 'chipsavage.skinVariant';
     const listeners = new Set();
-    let initialized = false;
-    let enabled = readPreference(STORAGE_KEY_ENABLED) === '1';
-    let variant = readPreference(STORAGE_KEY_VARIANT);
-    if (!VALID_SKIN_VARIANTS.includes(variant)) variant = VALID_SKIN_VARIANTS[0];
-
-    function readPreference(key) {
-        try { return localStorage.getItem(key); }
-        catch (error) { return null; }
-    }
-
-    function notify() {
-        for (const listener of listeners) {
-            try { listener(hasAnyUnlockedSkin()); } catch (error) {}
-        }
-    }
-
-    function initialize() {
-        if (initialized) return;
-        initialized = true;
-        if (window.PurchaseManager && typeof PurchaseManager.onChange === 'function') {
-            PurchaseManager.onChange(notify);
-        }
-    }
-
-    function hasAnyUnlockedSkin() {
-        if (window.PurchaseManager && typeof PurchaseManager.hasSkinPack === 'function') {
-            return PurchaseManager.hasSkinPack();
-        }
-        return window.PLATFORM === 'steam' || readPreference('chipsavage.skinPackOwned') === '1';
-    }
-
-    function isSkinUnlocked(id) {
-        return VALID_SKIN_VARIANTS.includes(id) && hasAnyUnlockedSkin();
-    }
-
-    function isGoldSkinEnabled() {
-        return enabled && isSkinUnlocked(variant);
-    }
-
-    function setGoldSkinEnabled(on) {
-        const next = !!on;
-        if (enabled === next) return;
-        enabled = next;
-        try {
-            if (next) localStorage.setItem(STORAGE_KEY_ENABLED, '1');
-            else localStorage.removeItem(STORAGE_KEY_ENABLED);
-        } catch (error) {}
-        notify();
-    }
-
-    function getSkinVariant() { return variant; }
-    function getSkinVariants() { return VALID_SKIN_VARIANTS.slice(); }
-    function getUnlockedSkinVariants() { return VALID_SKIN_VARIANTS.filter(isSkinUnlocked); }
+    let variant;
+    try { variant = localStorage.getItem(storageKey); }
+    catch (error) { console.warn('[SkinManager] Could not read skin preference:', error); }
+    if (!variants.includes(variant)) variant = variants[0];
 
     function setSkinVariant(id) {
-        if (!isSkinUnlocked(id)) return false;
+        if (!variants.includes(id)) return false;
         if (variant === id) return true;
+        localStorage.setItem(storageKey, id);
         variant = id;
-        try { localStorage.setItem(STORAGE_KEY_VARIANT, id); } catch (error) {}
-        notify();
+        for (const listener of listeners) {
+            try { listener(variant); }
+            catch (error) { console.warn('[SkinManager] listener failed:', error); }
+        }
         return true;
     }
 
@@ -75,9 +28,10 @@ const SkinManager = (() => {
     }
 
     return {
-        initialize, onChange, isGoldSkinEnabled, setGoldSkinEnabled,
-        getSkinVariant, getSkinVariants, setSkinVariant, isSkinUnlocked,
-        hasAnyUnlockedSkin, getUnlockedSkinVariants
+        getSkinVariant: () => variant,
+        getSkinVariants: () => variants.slice(),
+        setSkinVariant,
+        onChange
     };
 })();
 

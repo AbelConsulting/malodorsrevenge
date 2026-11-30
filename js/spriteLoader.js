@@ -75,6 +75,11 @@ class SpriteLoader {
                 this.expectedFrames[`boss${number}_${state}`] = 4;
             }
         }
+        for (let number = 2; number <= 6; number++) {
+            for (const state of ['idle', 'walk', 'run', 'jump', 'attack', 'skunk_shot', 'hurt', 'death']) {
+                this.expectedFrames[`ninja${number}_${state}`] = 4;
+            }
+        }
     }
 
     _appendQuery(path, extraQuery) {
@@ -270,6 +275,15 @@ class SpriteLoader {
             ['chip_kick', 'assets/sprites/characters/ninja_attack.png'],
             ['chip_hurt', 'assets/sprites/characters/ninja_hurt.png'],
             ['chip_death', 'assets/sprites/characters/ninja_death.png'],
+            ...Array.from({ length: 5 }, (_, i) => i + 2).flatMap(number => {
+                const states = ['idle', 'jump', 'attack', 'skunk_shot', 'hurt'];
+                if (number <= 4) states.push('walk', 'death');
+                else if (number === 5) states.push('run');
+                return states.map(state => [
+                    `ninja${number}_${state}`,
+                    `assets/sprites/characters/ninja${number}_${state}.png`
+                ]);
+            }),
             
             // Enemy sprites
             ['basic_idle', 'assets/sprites/enemies/basic_idle.png'],
@@ -439,6 +453,20 @@ class SpriteLoader {
      */
     getSprite(name) {
         return this.sprites[name] || null;
+    }
+
+    getPlayerSpriteName(variant, action) {
+        if (!['ninja1', 'ninja2', 'ninja3', 'ninja4', 'ninja5', 'ninja6'].includes(variant) ||
+            !['idle', 'walk', 'jump', 'climb', 'attack', 'skunk_shot', 'kick', 'hurt', 'death'].includes(action)) {
+            throw new Error(`Unknown player skin or animation: ${variant}, ${action}`);
+        }
+        if (variant === 'ninja1') return `chip_${action}`;
+        if (action === 'climb') action = 'jump';
+        else if (action === 'kick') action = 'attack';
+        else if (action === 'walk' && variant === 'ninja5') action = 'run';
+        else if (action === 'walk' && variant === 'ninja6') action = 'idle';
+        else if (action === 'death' && (variant === 'ninja5' || variant === 'ninja6')) action = 'hurt';
+        return `${variant}_${action}`;
     }
 
     /**

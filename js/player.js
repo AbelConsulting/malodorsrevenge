@@ -161,15 +161,10 @@ class Player {
     }
 
     loadSprites() {
-        const chip_idle = spriteLoader.getSprite('chip_idle');
-        const chip_walk = spriteLoader.getSprite('chip_walk');
-        const chip_jump = spriteLoader.getSprite('chip_jump');
-        const chip_climb = spriteLoader.getSprite('chip_climb');
-        const chip_attack = spriteLoader.getSprite('chip_attack');
-        const chip_skunk_shot = spriteLoader.getSprite('chip_skunk_shot');
-        const chip_kick = spriteLoader.getSprite('chip_kick');
-        const chip_hurt = spriteLoader.getSprite('chip_hurt');
-        const chip_death = spriteLoader.getSprite('chip_death');
+        const variant = typeof SkinManager !== 'undefined' ? SkinManager.getSkinVariant() : 'ninja1';
+        const spriteName = action => typeof spriteLoader.getPlayerSpriteName === 'function'
+            ? spriteLoader.getPlayerSpriteName(variant, action) : `chip_${action}`;
+        const hurtFrames = variant === 'ninja1' ? 2 : 4;
 
         // Use spriteLoader.createAnimation when available so frameStride can be
         // inferred from sheet dimensions (handles padding between frames).
@@ -177,34 +172,33 @@ class Player {
             // Let the SpriteLoader infer frame width/stride (it can detect
             // per-sheet padding) instead of forcing a hardcoded value.
             this.animations = {
-                idle: spriteLoader.createAnimation('chip_idle', 4, 0.15),
-                walk: spriteLoader.createAnimation('chip_walk', 4, 0.1),
-                jump: spriteLoader.createAnimation('chip_jump', 4, 0.12),
-                climb: spriteLoader.createAnimation('chip_climb', 4, 0.12),
-                attack: spriteLoader.createAnimation('chip_attack', 4, 0.08),
-                skunk_shot: spriteLoader.createAnimation('chip_skunk_shot', 4, 0.08),
-                // Kick: 4 frames, snappy timing.
-                // Note: the current sheet is 256x64 (4x 64px frames) so we let
-                // SpriteLoader infer correct slicing.
-                kick: spriteLoader.createAnimation('chip_kick', 4, 0.06),
-                hurt: spriteLoader.createAnimation('chip_hurt', 2, 0.1),
-                death: spriteLoader.createAnimation('chip_death', 4, 0.37)
+                idle: spriteLoader.createAnimation(spriteName('idle'), 4, 0.15),
+                walk: spriteLoader.createAnimation(spriteName('walk'), 4, 0.1),
+                jump: spriteLoader.createAnimation(spriteName('jump'), 4, 0.12),
+                climb: spriteLoader.createAnimation(spriteName('climb'), 4, 0.12),
+                attack: spriteLoader.createAnimation(spriteName('attack'), 4, 0.08),
+                skunk_shot: spriteLoader.createAnimation(spriteName('skunk_shot'), 4, 0.08),
+                kick: spriteLoader.createAnimation(spriteName('kick'), 4, 0.06),
+                hurt: spriteLoader.createAnimation(spriteName('hurt'), hurtFrames, 0.1),
+                death: spriteLoader.createAnimation(spriteName('death'), 4, 0.37)
             };
         } else {
+            const sheet = action => spriteLoader.getSprite(spriteName(action));
             this.animations = {
-                idle: new Animation(chip_idle, 4, 0.15, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                walk: new Animation(chip_walk, 4, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                jump: new Animation(chip_jump, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                climb: new Animation(chip_climb, 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                attack: new Animation(chip_attack, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                skunk_shot: new Animation(chip_skunk_shot, 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 64 }),
-                kick: new Animation(chip_kick, 4, 0.06, { frameWidth: 64, frameHeight: 64, frameStride: 64, frameOffset: 0 }),
-                hurt: new Animation(chip_hurt, 2, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
-                death: new Animation(chip_death, 4, 0.37, { frameWidth: 64, frameHeight: 64, frameStride: 65 })
+                idle: new Animation(sheet('idle'), 4, 0.15, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                walk: new Animation(sheet('walk'), 4, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                jump: new Animation(sheet('jump'), 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                climb: new Animation(sheet('climb'), 4, 0.12, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                attack: new Animation(sheet('attack'), 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                skunk_shot: new Animation(sheet('skunk_shot'), 4, 0.08, { frameWidth: 64, frameHeight: 64, frameStride: 64 }),
+                kick: new Animation(sheet('kick'), 4, 0.06, { frameWidth: 64, frameHeight: 64, frameStride: 64, frameOffset: 0 }),
+                hurt: new Animation(sheet('hurt'), hurtFrames, 0.1, { frameWidth: 64, frameHeight: 64, frameStride: 65 }),
+                death: new Animation(sheet('death'), 4, 0.37, { frameWidth: 64, frameHeight: 64, frameStride: 65 })
             };
         }
 
-        this.currentAnimation = this.animations.idle;
+        this._skinVariant = variant;
+        this.currentAnimation = this.animations[this.animationState] || this.animations.idle;
 
         // If sprites aren't loaded yet, defer retry until spriteLoader finishes
         if ((!this.currentAnimation || !this.currentAnimation.spriteSheet) &&
@@ -1310,6 +1304,9 @@ class Player {
     }
 
     updateAnimation(dt) {
+        if (typeof SkinManager !== 'undefined' && this._skinVariant !== SkinManager.getSkinVariant()) {
+            this.loadSprites();
+        }
         let newState = "idle";
 
         if (this.isDying) {
@@ -1488,31 +1485,7 @@ class Player {
                 this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
-            const skinEnabled = (typeof SkinManager !== 'undefined' &&
-                typeof SkinManager.isGoldSkinEnabled === 'function' &&
-                SkinManager.isGoldSkinEnabled());
-            const skinVariant = (skinEnabled && typeof SkinManager.getSkinVariant === 'function')
-                ? SkinManager.getSkinVariant()
-                : 'sapphire';
-            const skinAuraColor = (skinEnabled && typeof GoldenSkin !== 'undefined' && typeof GoldenSkin.getAuraColor === 'function')
-                ? GoldenSkin.getAuraColor(skinVariant)
-                : '#4DA6FF';
-            if (skinEnabled) {
-                ctx.save();
-                ctx.shadowColor = skinAuraColor;
-                ctx.shadowBlur = 8 + Math.sin(Date.now() / 220) * 3;
-                ctx.globalCompositeOperation = 'lighter';
-                ctx.globalAlpha = 0.55;
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
-                ctx.restore();
-            }
-            if (skinEnabled &&
-                typeof GoldenSkin !== 'undefined' &&
-                typeof GoldenSkin.drawAnimation === 'function') {
-                GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant);
-            } else {
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
-            }
+            this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
         } else {
             ctx.fillStyle = this.color;
             ctx.fillRect(this.x, this.y, this.width, this.height);

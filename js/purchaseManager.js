@@ -1,5 +1,5 @@
 /**
- * purchaseManager.js — In-App Purchase manager for the cosmetic Skin Pack.
+ * purchaseManager.js — Legacy In-App Purchase manager for the cosmetic Skin Pack.
  *
  * Strategy:
  *   • Android (Capacitor native): uses cordova-plugin-purchase (CdvPurchase) v13+
@@ -7,11 +7,9 @@
  *     if the plugin isn't installed or running on web.
  *   • Web: purchases are unsupported; saved skin entitlements can be read offline.
  *
- * What the purchase grants:
- *   • Unlocks the Sapphire, Amethyst, and Steel ninja skins (SkinManager.isSkinUnlocked).
+ * All six ninja skins are now free; existing purchase records remain available.
  *
- * Entitlement is mirrored to localStorage so SkinManager can check ownership
- * without awaiting the plugin on every check. Purchases never affect gameplay.
+ * Entitlement is mirrored to localStorage for existing owners.
  *
  * SETUP (Android, one-time):
  *   1. npm install cordova-plugin-purchase
@@ -19,7 +17,7 @@
  *
  *      PRIMARY REVENUE PRODUCT (main IAP — always active):
  *        Product ID: skin_pack      | Type: One-time (managed) | Price: $1.99
- *        Grants: Sapphire, Amethyst, Steel ninja skins only.
+ *        Legacy product; no purchase is needed to select ninja skins.
  *   3. npx cap sync android
  *   4. Upload a signed bundle to a Play Console internal testing track and add
  *      yourself as a license tester so the purchase flow works in test mode.
