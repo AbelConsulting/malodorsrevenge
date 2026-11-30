@@ -32,7 +32,8 @@ function setup() {
         dispatchGameStateChange() {},
         dispatchScoreChange() {}
     });
-    return { game, window, canvas };
+    const arenaName = vm.runInContext('SURVIVAL_ARENA_CONFIG.name', context);
+    return { game, window, canvas, arenaName };
 }
 
 for (const mode of ['arcade', 'survival']) {
@@ -68,7 +69,7 @@ for (const [mode, lives, state] of [
     ['survival', 2, 'PLAYING']
 ]) {
     test(`${mode} death with ${lives} lives preserves normal life and pickup behavior`, () => {
-        const { game } = setup();
+        const { game, arenaName } = setup();
         let finalDeath;
         Object.assign(game, {
             state: 'PLAYING', gameMode: mode, lives,
@@ -86,6 +87,10 @@ for (const [mode, lives, state] of [
         assert.equal(finalDeath, state === 'GAME_OVER');
         assert.equal(!!game.isRespawning, state === 'PLAYING');
         assert.equal(game.gameStats.deathsThisRun, 1);
+        if (mode === 'survival' && state === 'GAME_OVER') {
+            assert.equal(game._gameOverLevelReached, 2);
+            assert.equal(game._gameOverLevelName, arenaName);
+        }
     });
 }
 

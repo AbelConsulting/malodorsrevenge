@@ -15,8 +15,7 @@ for (const track of ['menu_theme', 'boss_battle']) {
     referencedTracks.add(track);
 }
 
-function readWavInfo(file) {
-    const data = fs.readFileSync(file);
+function readWavInfo(data) {
     assert.equal(data.toString('ascii', 0, 4), 'RIFF');
     assert.equal(data.toString('ascii', 8, 12), 'WAVE');
     let format;
@@ -60,6 +59,29 @@ function readWavInfo(file) {
     return { duration: audio.length / format.blockAlign / format.sampleRate, peak, boundaryJumps };
 }
 
+test('WAV analysis measures frames and loop boundaries independently for each channel', () => {
+    const header = Buffer.alloc(12);
+    header.write('RIFF', 0);
+    header.write('WAVE', 8);
+    const fmt = Buffer.alloc(24);
+    fmt.write('fmt ', 0);
+    fmt.writeUInt32LE(16, 4);
+    fmt.writeUInt16LE(1, 8);
+    fmt.writeUInt16LE(2, 10);
+    fmt.writeUInt32LE(44100, 12);
+    fmt.writeUInt32LE(44100 * 4, 16);
+    fmt.writeUInt16LE(4, 20);
+    fmt.writeUInt16LE(16, 22);
+    const extra = Buffer.from([0x4a, 0x55, 0x4e, 0x4b, 5, 0, 0, 0, 0x64, 0x61, 0x74, 0x61, 0, 0]);
+    const audio = Buffer.alloc(20);
+    audio.write('data', 0);
+    audio.writeUInt32LE(12, 4);
+    [100, 1000, 300, -4000, 110, 3000].forEach((sample, index) => audio.writeInt16LE(sample, 8 + index * 2));
+    const wav = Buffer.concat([header, fmt, extra, audio]);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    assert.deepEqual(readWavInfo(wav), { duration: 3 / 44100, peak: 4000, boundaryJumps: [10, 2000] });
+});
+
 test('all configured music has loop-ready WAV and OGG assets', () => {
     assert.ok(referencedTracks.size >= 9, 'expected campaign, menu, and boss tracks');
     for (const track of referencedTracks) {
@@ -68,7 +90,7 @@ test('all configured music has loop-ready WAV and OGG assets', () => {
         assert.ok(fs.existsSync(wav), `missing ${track}.wav`);
         assert.ok(fs.existsSync(ogg), `missing ${track}.ogg`);
         assert.equal(fs.readFileSync(ogg).toString('ascii', 0, 4), 'OggS', `${track}.ogg must be Vorbis container data`);
-        const info = readWavInfo(wav);
+        const info = readWavInfo(fs.readFileSync(wav));
         assert.ok(info.duration >= 19.8, `${track}.wav is unexpectedly short (${info.duration}s)`);
         assert.ok(info.peak > 1000, `${track}.wav appears silent`);
         for (const [channel, jump] of info.boundaryJumps.entries()) {
