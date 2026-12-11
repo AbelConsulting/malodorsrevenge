@@ -108,25 +108,39 @@ python -m unittest toolshed.test_generate_music
 npm run test:audio
 ```
 
-## Flute menu variation
+## Skunked 2 soundtrack
 
-`menu_theme.wav` and `menu_theme.ogg` use the gameplay melody on a gentle
-synthesized flute at 96 BPM, with soft plucked chords instead of the former
-low drone and wavering pads. The 40-second, 16-bar loop preserves the melody's
-pitch sequence, with subtle changes in articulation and additional arpeggios
-in the middle two phrases. The mix targets 0.11 RMS with a 0.55 peak ceiling.
+The sequel has its own generator,
+[`scripts/generate_sequel_soundtrack.py`](../../../scripts/generate_sequel_soundtrack.py)
+(NumPy and SciPy required; FFmpeg adds the OGG). It renders 44.1 kHz, 16-bit
+stereo loops with a shared palette: shakuhachi and koto for the hero, taiko
+drums, a distorted wah "Malodor" synth bass, and filtered-noise stink swells.
+Loops are rendered circularly, so reverb and ringing notes wrap seamlessly into
+the start. Every track draws on two leitmotifs defined in the script:
 
-Generate just the menu music and its five warmer button sounds (NumPy and
-SciPy required), then convert the menu music to the game's preferred format:
+- **Hero theme**: a rising D-minor call (A-D-E-F) answered by a phrase that
+  resolves to D.
+- **Malodor's theme**: a syncopated bass riff leaning on the flat second (Eb)
+  and tritone (Ab), plus a growling villain line.
+
+### Menu theme
+
+`menu_theme.wav` and `menu_theme.ogg` are a 76.8-second, 32-bar loop at 100 BPM:
+
+| Bars | Section |
+| --- | --- |
+| 1-8 | Hero theme on shakuhachi over koto ostinato and single taiko hits |
+| 9-16 | A stink swell announces Malodor: his riff, villain line, full taiko groove |
+| 17-24 | Showdown: the hero theme returns over Malodor's groove |
+| 25-32 | Smoky breakdown with motif echoes; a final swell leads back to the top |
+
+The mix peaks at 0.60 with about 0.13 RMS overall. The asset name is
+unchanged, so no playback routing changes are needed.
 
 ```powershell
-python generate_audio_assets.py --menu-only
-ffmpeg -y -i assets\audio\music\menu_theme.wav -c:a libvorbis -q:a 5 assets\audio\music\menu_theme.ogg
+python scripts\generate_sequel_soundtrack.py menu_theme
+node --test scripts/test-soundtrack.js
 ```
-
-Also convert the five button WAVs to OGG as described in the
-[sound effects documentation](../sfx/README.md). The existing menu music
-asset name is unchanged, so no playback routing changes are needed.
 
 ## Runtime audio checks
 
