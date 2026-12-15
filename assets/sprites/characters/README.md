@@ -9,15 +9,19 @@ All six heroes have distinct sequel-era upgraded artwork:
 - Ninja 1 uses cyan/gold armor and an angular mech silhouette; its idle, walk,
   jump, attack, hurt, death, skunk-shot, and shadow-strike artwork share the
   same upgraded character design.
-- Ninja 2 uses crimson plate armor and reinforced gauntlets.
+- Ninja 2 uses crimson plate armor, a red visor and scarf, reinforced gauntlets,
+  and an armored black-and-white tail. Its walk, jump, attack, skunk-shot, hurt,
+  death, and shadow-strike sheets use new poses generated from its idle artwork
+  as the character reference. Each action has four transparent frames and
+  retains its existing sheet dimensions. Climb and kick reuse jump and attack.
 - Ninja 3 uses a violet hood, energy blades, and armored tail fins.
 - Ninja 4 uses emerald leaf armor, utility hardware, and drill gauntlets.
 - Ninja 5 uses electric-blue cyber armor, thrusters, and plasma hardware.
 - Ninja 6 uses amber champion armor, a sun crest, and gold claw weaponry.
 
-The idle sheets use newly generated sequel designs. Existing action poses are
-retained and upgraded with matching armor plates, chest cores, tail fins,
-bracers, and skin-specific equipment.
+The idle sheets use newly generated sequel designs. Ninjas 1 and 2 also have
+newly generated action artwork. Ninjas 3–6 retain existing action poses upgraded
+with armor plates, chest cores, tail fins, bracers, and skin-specific equipment.
 
 Climbing uses the selected ninja's jump sheet, and kicking uses its attack
 sheet. Ninja 5's run sheet currently matches its idle sheet. Ninja 6 uses its
